@@ -3,34 +3,79 @@
     <string name="app_name">PaceLine</string>
     <string name="header_title">PaceLine</string>
     <string name="header_subtitle">Offline · Silero VAD + zh-14M int8</string>
-    <string name="badge_loading">Loading offline model…</string>
-    <string name="badge_ready">Ready · 100% offline</string>
-    <string name="badge_load_failed">Model load failed</string>
+
+    <!-- Bottom navigation -->
+    <string name="tab_stats">Stats</string>
+    <string name="tab_live">Live</string>
+    <string name="tab_me">Me</string>
+
+    <!-- Live tab -->
+    <string name="badge_loading">Loading model…</string>
+    <string name="badge_ready">Ready</string>
+    <string name="badge_load_failed">Load failed</string>
     <string name="badge_listening">Listening…</string>
     <string name="badge_sampling">Sampling…</string>
-    <string name="badge_waiting">Waiting for speech</string>
-    <string name="badge_comfort">Comfortable pace</string>
-    <string name="badge_fast">Slightly fast · breathe</string>
-    <string name="badge_alert">Too fast · slow down</string>
-    <string name="rate_sub">CPM (EMA τ=2.0s · drops &gt;350ms pauses)</string>
-    <string name="seg_rate_empty">Phrase avg: --</string>
-    <string name="seg_rate_fmt">Phrase avg: %1$d CPM</string>
-    <string name="vad_idle">VAD idle</string>
+    <string name="badge_waiting">Waiting</string>
+    <string name="badge_slow">Too slow</string>
+    <string name="badge_comfort">In zone</string>
+    <string name="badge_fast">Fast</string>
+    <string name="badge_alert">Too fast</string>
+    <string name="rate_sub">CPM · EMA τ=2.0s</string>
+    <string name="seg_rate_empty">Phrase: --</string>
+    <string name="seg_rate_fmt">Phrase: %1$d CPM</string>
+    <string name="vad_idle">Idle</string>
     <string name="vad_stopped">Stopped</string>
-    <string name="vad_speaking_fmt">VAD speaking · %1$.1fs active</string>
-    <string name="vad_silence_fmt">VAD silence skipped · %1$.1fs active</string>
-    <string name="tx_header">Live transcript</string>
-    <string name="tx_hint">Tap Start below and begin speaking.</string>
-    <string name="tx_waiting">Waiting for speech…</string>
-    <string name="tx_need_perm">Microphone permission is required for live detection.</string>
-    <string name="limit_fmt">Target limit: %1$d CPM</string>
-    <string name="preset_calm">Calm 180</string>
-    <string name="preset_normal">Normal 220</string>
-    <string name="preset_explain">Present 260</string>
-    <string name="opt_vibrate">Vibrate alert</string>
-    <string name="opt_beep">Sound alert</string>
-    <string name="btn_loading">Loading model…</string>
+    <string name="vad_speaking_fmt">Speaking · %1$.1fs</string>
+    <string name="vad_silence_fmt">Pause · %1$.1fs</string>
+    <string name="zone_fmt">%1$d–%2$d CPM</string>
+    <string name="zone_max_fmt">≤ %1$d CPM</string>
+    <string name="tx_hint">Tap Start to monitor pace.</string>
+    <string name="tx_waiting">Listening…</string>
+    <string name="tx_need_perm">Microphone permission required.</string>
+    <string name="btn_loading">Loading…</string>
     <string name="btn_start">Start</string>
     <string name="btn_stop">Stop</string>
     <string name="err_fmt">Error: %1$s</string>
+
+    <!-- Stats tab -->
+    <string name="stats_title">Stats</string>
+    <string name="stats_clear">Clear</string>
+    <string name="stats_sessions">Sessions</string>
+    <string name="stats_avg">Avg pace</string>
+    <string name="stats_peak">Peak pace</string>
+    <string name="stats_zone">In zone</string>
+    <string name="stats_alerts_fmt">Fast %1$d · Slow %2$d · %3$.0fs active</string>
+    <string name="stats_recent">Recent sessions</string>
+    <string name="stats_empty">No sessions recorded yet.</string>
+    <string name="stats_row_fmt">%1$d avg · %2$d peak · %3$d%% zone</string>
+    <string name="stats_row_sub_fmt">%1$.0fs · Fast %2$d · Slow %3$d</string>
+
+    <!-- Me tab -->
+    <string name="me_version_fmt">Version %1$s (%2$d)</string>
+    <string name="me_update_title">Updates</string>
+    <string name="me_update_check">Check for updates</string>
+    <string name="me_update_checking">Checking…</string>
+    <string name="me_update_download">Download APK</string>
+    <string name="me_update_latest">Up to date</string>
+    <string name="me_update_available_fmt">New version %1$s (%2$s)</string>
+    <string name="me_update_error_fmt">Check failed: %1$s</string>
+    <string name="me_update_route_fmt">Via %1$s</string>
+    <string name="me_guide_title">Usage guide</string>
+    <string name="me_guide_open">View</string>
+    <string name="me_guide_body">1. Active-speech EMA (τ=2.0s) skips pauses &gt;350ms so natural breathing does not distort pace.\n\n2. Fast alert triggers after 360ms above limit + 15 CPM; clears at or below limit.\n\n3. Optional slow-pace cue only evaluates during continuous speech ≥1.2s with a 2.5s debounce.\n\n4. All audio and ASR run 100% locally via Silero VAD + streaming-zipformer-zh-14M.</string>
+    <string name="me_settings_title">Pace settings</string>
+    <string name="limit_fmt">Fast limit: %1$d CPM</string>
+    <string name="slow_toggle">Slow-pace cue (optional)</string>
+    <string name="slow_limit_fmt">Slow limit: %1$d CPM</string>
+    <string name="preset_calm">180</string>
+    <string name="preset_normal">220</string>
+    <string name="preset_explain">260</string>
+    <string name="opt_vibrate">Vibrate</string>
+    <string name="opt_beep">Sound</string>
+    <string name="mirror_label">Download route</string>
+    <string name="mirror_auto">Auto</string>
+    <string name="mirror_direct">Direct</string>
+    <string name="mirror_proxy">Mirror</string>
+    <string name="about_license">Apache-2.0 · © 2026 Tong Li (QuietPhoenix)</string>
+    <string name="about_repo">github.com/ssesweb/paceline</string>
 </resources>

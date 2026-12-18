@@ -1,36 +1,81 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">PaceLine · 語速尺</string>
-    <string name="header_title">PaceLine · 語速尺</string>
+    <string name="header_title">PaceLine</string>
     <string name="header_subtitle">離線 · Silero VAD + zh-14M int8</string>
-    <string name="badge_loading">正在載入離線模型…</string>
-    <string name="badge_ready">就緒 · 100% 離線</string>
-    <string name="badge_load_failed">模型載入失敗</string>
+
+    <!-- Bottom navigation -->
+    <string name="tab_stats">統計</string>
+    <string name="tab_live">測速</string>
+    <string name="tab_me">我</string>
+
+    <!-- Live tab -->
+    <string name="badge_loading">載入模型中…</string>
+    <string name="badge_ready">就緒</string>
+    <string name="badge_load_failed">載入失敗</string>
     <string name="badge_listening">監聽中…</string>
-    <string name="badge_sampling">取樣計算中…</string>
+    <string name="badge_sampling">取樣中…</string>
     <string name="badge_waiting">等待開口</string>
+    <string name="badge_slow">偏慢</string>
     <string name="badge_comfort">節奏舒適</string>
-    <string name="badge_fast">偏快 · 注意換氣</string>
-    <string name="badge_alert">過快 · 建議放慢</string>
-    <string name="rate_sub">字 / 分（EMA τ=2.0s · 排除 &gt;350ms 停頓）</string>
-    <string name="seg_rate_empty">本句均速：--</string>
-    <string name="seg_rate_fmt">本句均速：%1$d 字/分</string>
-    <string name="vad_idle">VAD 待機</string>
+    <string name="badge_fast">偏快</string>
+    <string name="badge_alert">過快</string>
+    <string name="rate_sub">字/分 · EMA τ=2.0s</string>
+    <string name="seg_rate_empty">本句：--</string>
+    <string name="seg_rate_fmt">本句：%1$d 字/分</string>
+    <string name="vad_idle">待機</string>
     <string name="vad_stopped">已停止</string>
-    <string name="vad_speaking_fmt">VAD 發聲中 · 累計 %1$.1fs</string>
-    <string name="vad_silence_fmt">VAD 靜音略過 · 累計 %1$.1fs</string>
-    <string name="tx_header">即時辨識文字</string>
-    <string name="tx_hint">點擊下方「開始偵測」後開口說話即可。</string>
-    <string name="tx_waiting">等待說話…</string>
-    <string name="tx_need_perm">需要麥克風權限才能即時偵測語速。</string>
-    <string name="limit_fmt">目標語速上限：%1$d 字/分</string>
-    <string name="preset_calm">舒緩 180</string>
-    <string name="preset_normal">正常 220</string>
-    <string name="preset_explain">講解 260</string>
-    <string name="opt_vibrate">超速震動提醒</string>
-    <string name="opt_beep">超速提示音</string>
-    <string name="btn_loading">載入模型中…</string>
-    <string name="btn_start">開始偵測</string>
-    <string name="btn_stop">停止偵測</string>
+    <string name="vad_speaking_fmt">發聲 · %1$.1fs</string>
+    <string name="vad_silence_fmt">停頓 · %1$.1fs</string>
+    <string name="zone_fmt">%1$d–%2$d 字/分</string>
+    <string name="zone_max_fmt">≤ %1$d 字/分</string>
+    <string name="tx_hint">點擊開始偵測語速。</string>
+    <string name="tx_waiting">監聽中…</string>
+    <string name="tx_need_perm">需要麥克風權限。</string>
+    <string name="btn_loading">載入中…</string>
+    <string name="btn_start">開始</string>
+    <string name="btn_stop">停止</string>
     <string name="err_fmt">錯誤：%1$s</string>
+
+    <!-- Stats tab -->
+    <string name="stats_title">統計</string>
+    <string name="stats_clear">清空</string>
+    <string name="stats_sessions">會話數</string>
+    <string name="stats_avg">平均語速</string>
+    <string name="stats_peak">峰值語速</string>
+    <string name="stats_zone">目標區間</string>
+    <string name="stats_alerts_fmt">過快 %1$d · 過慢 %2$d · 有效 %3$.0fs</string>
+    <string name="stats_recent">最近紀錄</string>
+    <string name="stats_empty">尚無紀錄</string>
+    <string name="stats_row_fmt">均 %1$d · 峰 %2$d · 區間 %3$d%%</string>
+    <string name="stats_row_sub_fmt">%1$.0fs · 過快 %2$d · 過慢 %3$d</string>
+
+    <!-- Me tab -->
+    <string name="me_version_fmt">版本 %1$s (%2$d)</string>
+    <string name="me_update_title">檢查更新</string>
+    <string name="me_update_check">檢查更新</string>
+    <string name="me_update_checking">檢查中…</string>
+    <string name="me_update_download">加速下載 APK</string>
+    <string name="me_update_latest">已是最新版本</string>
+    <string name="me_update_available_fmt">發現新版本 %1$s (%2$s)</string>
+    <string name="me_update_error_fmt">檢查失敗：%1$s</string>
+    <string name="me_update_route_fmt">線路：%1$s</string>
+    <string name="me_guide_title">使用說明</string>
+    <string name="me_guide_open">查看</string>
+    <string name="me_guide_body">1. 採用有效發聲 EMA（τ=2.0s），自動排除 &gt;350ms 停頓。\n\n2. 過快提醒：連續 360ms 超過上限 +15 字/分觸發，回落至上限內解除。\n\n3. 過慢提示（可選）：僅於連續發聲 ≥1.2s 時評估，持續偏慢 2.5s 後柔和提示。\n\n4. 語音與辨識 100% 本機離線執行。</string>
+    <string name="me_settings_title">語速設定</string>
+    <string name="limit_fmt">快限：%1$d 字/分</string>
+    <string name="slow_toggle">慢速提醒（可選）</string>
+    <string name="slow_limit_fmt">慢限：%1$d 字/分</string>
+    <string name="preset_calm">180</string>
+    <string name="preset_normal">220</string>
+    <string name="preset_explain">260</string>
+    <string name="opt_vibrate">震動</string>
+    <string name="opt_beep">提示音</string>
+    <string name="mirror_label">下載線路</string>
+    <string name="mirror_auto">自動</string>
+    <string name="mirror_direct">直連</string>
+    <string name="mirror_proxy">鏡像</string>
+    <string name="about_license">Apache-2.0 · © 2026 Tong Li (QuietPhoenix)</string>
+    <string name="about_repo">github.com/ssesweb/paceline</string>
 </resources>

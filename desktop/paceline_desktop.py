@@ -16,6 +16,7 @@ Licensed under the Apache License, Version 2.0.
 from __future__ import annotations
 
 import argparse
+import json
 import locale
 import math
 import os
@@ -51,6 +52,16 @@ SILENCE_RESET_S = 0.35
 MIN_LIMIT = 120
 MAX_LIMIT = 340
 DEFAULT_LIMIT = 220
+APP_VERSION = "0.3.0"
+REPO_SLUG = "ssesweb/paceline"
+API_LATEST_URL = f"https://api.github.com/repos/{REPO_SLUG}/releases/latest"
+MIRROR_PREFIXES = ["https://ghproxy.net/", "https://mirror.ghproxy.com/"]
+
+# Asymmetric slow-pace detection (optional, default OFF)
+SLOW_MIN_CONT_SPEECH_S = 1.2
+SLOW_DEBOUNCE_TICKS = 14  # ~2.52s continuously below low_limit
+SLOW_ALERT_COOLDOWN_S = 4.0
+DEFAULT_LOW_LIMIT = 160
 
 ZH_RE = re.compile(r"[\u4e00-\u9fff]")
 
@@ -98,6 +109,10 @@ I18N: dict[str, dict[str, str]] = {
         "comfort": "Comfortable",
         "fast": "Fast · breathe",
         "alert": "Too fast · slow down",
+        "slow": "Too slow",
+        "upd_latest": "Up to date ({tag}) via {route}",
+        "upd_avail": "New release {tag} available via {route}: {url}",
+        "upd_fail": "Update check failed: {err}",
         "err_fmt": "Error: {err}",
         "init_fail": "Init failed: {err}",
         "cli_desc": "PaceLine offline real-time Chinese speaking-rate monitor",
@@ -135,6 +150,10 @@ I18N: dict[str, dict[str, str]] = {
         "comfort": "节奏舒适",
         "fast": "偏快 · 注意换气",
         "alert": "过快 · 建议放慢",
+        "slow": "偏慢",
+        "upd_latest": "已是最新版 ({tag}) · {route}",
+        "upd_avail": "发现新版本 {tag} · {route}：{url}",
+        "upd_fail": "检查更新失败：{err}",
         "err_fmt": "错误: {err}",
         "init_fail": "初始化失败: {err}",
         "cli_desc": "PaceLine (语速尺) 跨端离线语速检测",
@@ -172,6 +191,10 @@ I18N: dict[str, dict[str, str]] = {
         "comfort": "節奏舒適",
         "fast": "偏快 · 注意換氣",
         "alert": "過快 · 建議放慢",
+        "slow": "偏慢",
+        "upd_latest": "已是最新版 ({tag}) · {route}",
+        "upd_avail": "發現新版本 {tag} · {route}：{url}",
+        "upd_fail": "檢查更新失敗：{err}",
         "err_fmt": "錯誤: {err}",
         "init_fail": "初始化失敗: {err}",
         "cli_desc": "PaceLine (語速尺) 跨端離線語速偵測",
@@ -209,6 +232,10 @@ I18N: dict[str, dict[str, str]] = {
         "comfort": "快適",
         "fast": "やや速い",
         "alert": "速すぎます",
+        "slow": "やや遅い",
+        "upd_latest": "最新です ({tag}) · {route}",
+        "upd_avail": "新バージョン {tag} · {route}：{url}",
+        "upd_fail": "更新確認失敗：{err}",
         "err_fmt": "エラー: {err}",
         "init_fail": "初期化失敗: {err}",
         "cli_desc": "PaceLine オフライン中国語話速モニター",
@@ -258,7 +285,85 @@ def get_models_dir() -> Path:
     return base
 
 
-def ensure_models(on_status: Callable[[str], None], t: dict[str, str]) -> Path:
+def build_url_candidates(direct_url: str, mirror_mode: str = "auto") -> list[tuple[str, str]]:
+    mode = (mirror_mode or os.environ.get("PACELINE_MIRROR", "auto")).lower()
+    mirrored = [(f"{p}{direct_url}", f"Mirror {i + 1}") for i, p in enumerate(MIRROR_PREFIXES)]
+    direct = (direct_url, "GitHub Direct")
+    if mode == "direct":
+        return [direct]
+    if mode == "mirror":
+        return mirrored + [direct]
+    return [direct] + mirrored
+
+
+def _download_with_fallback(
+    direct_url: str,
+    dest: Path,
+    mirror_mode: str = "auto",
+    hook: Callable | None = None,
+) -> None:
+    last_err: Exception | None = None
+    for url, _label in build_url_candidates(direct_url, mirror_mode):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": f"PaceLine-Desktop/{APP_VERSION}"})
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                total = int(resp.headers.get("Content-Length") or 0)
+                read_bytes = 0
+                block = 65536
+                count = 0
+                with open(dest, "wb") as f:
+                    while True:
+                        chunk = resp.read(block)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        read_bytes += len(chunk)
+                        count += 1
+                        if hook and total > 0:
+                            hook(count, block, total)
+            return
+        except Exception as exc:
+            last_err = exc
+            if dest.exists():
+                dest.unlink(missing_ok=True)
+    raise last_err or RuntimeError(f"Failed to download {direct_url}")
+
+
+def _parse_semver(raw: str) -> tuple[int, ...]:
+    clean = raw.strip().lstrip("vV").split("-", 1)[0]
+    parts = [int(p) if p.isdigit() else 0 for p in clean.split(".")]
+    while len(parts) < 3:
+        parts.append(0)
+    return tuple(parts)
+
+
+def check_update(t: dict[str, str], mirror_mode: str = "auto") -> int:
+    last_err: Exception | None = None
+    for url, label in build_url_candidates(API_LATEST_URL, mirror_mode):
+        try:
+            req = urllib.request.Request(
+                url,
+                headers={
+                    "Accept": "application/vnd.github+json",
+                    "User-Agent": f"PaceLine-Desktop/{APP_VERSION}",
+                },
+            )
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            tag = str(data.get("tag_name") or "").strip()
+            html_url = str(data.get("html_url") or f"https://github.com/{REPO_SLUG}/releases")
+            if _parse_semver(tag) > _parse_semver(APP_VERSION):
+                print(t["upd_avail"].format(tag=tag, route=label, url=html_url))
+            else:
+                print(t["upd_latest"].format(tag=tag, route=label))
+            return 0
+        except Exception as exc:
+            last_err = exc
+    print(t["upd_fail"].format(err=last_err), file=sys.stderr)
+    return 1
+
+
+def ensure_models(on_status: Callable[[str], None], t: dict[str, str], mirror_mode: str = "auto") -> Path:
     mdir = get_models_dir()
     if all((mdir / f).is_file() for f in REQUIRED_FILES):
         return mdir
@@ -266,7 +371,7 @@ def ensure_models(on_status: Callable[[str], None], t: dict[str, str]) -> Path:
     vad_dst = mdir / VAD_FILENAME
     if not vad_dst.is_file():
         on_status(t["dl_vad"])
-        urllib.request.urlretrieve(f"{RELEASE_BASE}/{VAD_FILENAME}", str(vad_dst))
+        _download_with_fallback(f"{RELEASE_BASE}/{VAD_FILENAME}", vad_dst, mirror_mode)
 
     if not all((mdir / f).is_file() for f in REQUIRED_FILES):
         on_status(t["dl_zh14m"])
@@ -274,11 +379,11 @@ def ensure_models(on_status: Callable[[str], None], t: dict[str, str]) -> Path:
             arc_path = Path(td) / ZH14M_ARCHIVE
 
             def _hook(count, block_size, total_size):
-                if total_size > 0 and count % 64 == 0:
+                if total_size > 0 and count % 4 == 0:
                     pct = min(100, int(count * block_size * 100 / total_size))
                     on_status(t["dl_pct"].format(pct=pct))
 
-            urllib.request.urlretrieve(f"{RELEASE_BASE}/{ZH14M_ARCHIVE}", str(arc_path), _hook)
+            _download_with_fallback(f"{RELEASE_BASE}/{ZH14M_ARCHIVE}", arc_path, mirror_mode, _hook)
             on_status(t["extracting"])
             with tarfile.open(arc_path, "r:bz2") as tf:
                 tf.extractall(td)
@@ -320,6 +425,7 @@ class PaceLineEngine:
         self.on_update = on_update
         self.running = False
         self.target_limit = DEFAULT_LIMIT
+        self.low_limit: int | None = None
         self.sound_enabled = True
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
@@ -373,13 +479,16 @@ class PaceLineEngine:
         ema_s = 0.0
         ema_w = 0.0
         active_total_s = 0.0
+        cont_speech_s = 0.0
         prev_speaking = False
         silence_run_s = 0.0
         committed = ""
         current_txt = ""
 
         alert_active = False
+        slow_alert_active = False
         above_streak = 0
+        slow_streak = 0
         last_alert_at = 0.0
         last_ui_at = 0.0
 
@@ -413,6 +522,7 @@ class PaceLineEngine:
                     if speaking:
                         active_total_s += FRAME_S
                         seg_active_s += FRAME_S
+                        cont_speech_s += FRAME_S
                         silence_run_s = 0.0
                         stream.accept_waveform(SAMPLE_RATE, frame)
                         while self.recognizer.is_ready(stream):
@@ -429,6 +539,7 @@ class PaceLineEngine:
                         ema_s = ema_s * decay + d_chars
                         ema_w = ema_w * decay + FRAME_S
                     else:
+                        cont_speech_s = 0.0
                         if prev_speaking:
                             silence_run_s += FRAME_S
                             if silence_run_s >= SILENCE_RESET_S:
@@ -463,6 +574,15 @@ class PaceLineEngine:
                         else:
                             above_streak = 0
 
+                        low_lim = self.low_limit
+                        if low_lim is not None and speaking and cont_speech_s >= SLOW_MIN_CONT_SPEECH_S and 0 < r_inst < low_lim:
+                            slow_streak += 1
+                            if not slow_alert_active and slow_streak >= SLOW_DEBOUNCE_TICKS:
+                                slow_alert_active = True
+                        else:
+                            slow_streak = 0
+                            slow_alert_active = False
+
                         triggered = False
                         if alert_active and (now - last_alert_at >= ALERT_COOLDOWN_S):
                             last_alert_at = now
@@ -478,9 +598,11 @@ class PaceLineEngine:
                                 "speaking": speaking,
                                 "active_s": active_total_s,
                                 "alert": alert_active,
+                                "slow_alert": slow_alert_active,
                                 "triggered": triggered,
                                 "snippet": snippet,
                                 "limit": lim,
+                                "low_limit": low_lim,
                             }
                         )
         except Exception as exc:
@@ -489,20 +611,21 @@ class PaceLineEngine:
             self.running = False
 
 
-def run_cli(limit: int, no_sound: bool, t: dict[str, str]) -> None:
-    models_dir = ensure_models(lambda msg: print(msg, flush=True), t)
+def run_cli(limit: int, low_limit: int | None, no_sound: bool, mirror_mode: str, t: dict[str, str]) -> None:
+    models_dir = ensure_models(lambda msg: print(msg, flush=True), t, mirror_mode)
 
     def _on_update(st: dict) -> None:
         if "error" in st:
             print(f"[ERROR] {st['error']}", file=sys.stderr, flush=True)
             return
-        tag = "ALERT" if st["alert"] else ("WARN" if st["r_inst"] > st["limit"] else "OK")
+        tag = "ALERT" if st["alert"] else ("SLOW" if st.get("slow_alert") else ("WARN" if st["r_inst"] > st["limit"] else "OK"))
         seg = f"{st['r_seg']}" if st["r_seg"] is not None else "--"
         vad = "SPK" if st["speaking"] else "SIL"
         print(t["cli_line"].format(tag=tag, vad=vad, r=st["r_inst"], seg=seg, snippet=st["snippet"]), flush=True)
 
     engine = PaceLineEngine(models_dir, _on_update)
     engine.target_limit = limit
+    engine.low_limit = low_limit
     engine.sound_enabled = not no_sound
     engine.start()
     print(t["cli_started"])
@@ -515,7 +638,7 @@ def run_cli(limit: int, no_sound: bool, t: dict[str, str]) -> None:
         engine.stop()
 
 
-def run_gui(t: dict[str, str]) -> None:
+def run_gui(t: dict[str, str], low_limit: int | None = None, mirror_mode: str = "auto") -> None:
     import tkinter as tk
 
     root = tk.Tk()
@@ -602,6 +725,11 @@ def run_gui(t: dict[str, str]) -> None:
             lbl_rate.config(bg="#272013", fg="#F5B841")
             badge.config(bg="#3B301B", fg="#F5B841")
             state_var.set(t["fast"])
+        elif st.get("slow_alert"):
+            card.config(bg="#131E2D")
+            lbl_rate.config(bg="#131E2D", fg="#5B9BF0")
+            badge.config(bg="#1A2B42", fg="#5B9BF0")
+            state_var.set(t["slow"])
         else:
             card.config(bg="#13231A")
             lbl_rate.config(bg="#13231A", fg="#0EBC5F")
@@ -618,6 +746,7 @@ def run_gui(t: dict[str, str]) -> None:
             state_var.set(t["stopped"])
         else:
             eng.target_limit = limit_var.get()
+            eng.low_limit = low_limit
             eng.sound_enabled = sound_var.get()
             eng.start()
             btn.config(text=t["btn_stop"], bg="#FF6B66", fg="#FFFFFF")
@@ -627,7 +756,7 @@ def run_gui(t: dict[str, str]) -> None:
 
     def _init_bg():
         try:
-            mdir = ensure_models(lambda msg: root.after(0, state_var.set, msg), t)
+            mdir = ensure_models(lambda msg: root.after(0, state_var.set, msg), t, mirror_mode)
             eng = PaceLineEngine(mdir, lambda st: root.after(0, _apply_ui, st))
             engine_holder[0] = eng
 
@@ -658,15 +787,21 @@ def main() -> None:
     t = I18N[detect_lang(pre_args.lang)]
 
     parser = argparse.ArgumentParser(description=t["cli_desc"])
+    parser.add_argument("--version", action="version", version=f"PaceLine {APP_VERSION}")
     parser.add_argument("--cli", action="store_true", help="Run in terminal mode")
-    parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="Target CPM limit")
+    parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="Target fast CPM limit")
+    parser.add_argument("--low-limit", type=int, default=None, help="Optional slow-pace CPM threshold (default: disabled)")
     parser.add_argument("--no-sound", action="store_true", help="Disable alert chime")
+    parser.add_argument("--mirror", choices=["auto", "direct", "mirror"], default="auto", help="CDN/mirror download mode")
+    parser.add_argument("--check-update", action="store_true", help="Check latest GitHub release and exit")
     parser.add_argument("--lang", choices=["en", "zh", "zh-Hant", "ja"], default=None, help="UI language")
     args = parser.parse_args()
+    if args.check_update:
+        sys.exit(check_update(t, args.mirror))
     if args.cli:
-        run_cli(args.limit, args.no_sound, t)
+        run_cli(args.limit, args.low_limit, args.no_sound, args.mirror, t)
     else:
-        run_gui(t)
+        run_gui(t, args.low_limit, args.mirror)
 
 
 if __name__ == "__main__":

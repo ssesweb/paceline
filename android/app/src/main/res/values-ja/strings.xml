@@ -1,36 +1,81 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">PaceLine</string>
-    <string name="header_title">PaceLine · 語速尺</string>
+    <string name="app_name">PaceLine · 語速尺</string>
+    <string name="header_title">PaceLine</string>
     <string name="header_subtitle">オフライン · Silero VAD + zh-14M int8</string>
-    <string name="badge_loading">オフラインモデル読込中…</string>
-    <string name="badge_ready">準備完了 · 完全オフライン</string>
-    <string name="badge_load_failed">モデル読込失敗</string>
+
+    <!-- Bottom navigation -->
+    <string name="tab_stats">統計</string>
+    <string name="tab_live">計測</string>
+    <string name="tab_me">設定</string>
+
+    <!-- Live tab -->
+    <string name="badge_loading">読込中…</string>
+    <string name="badge_ready">準備完了</string>
+    <string name="badge_load_failed">読込失敗</string>
     <string name="badge_listening">計測中…</string>
     <string name="badge_sampling">計算中…</string>
-    <string name="badge_waiting">発話待機中</string>
-    <string name="badge_comfort">快適なペース</string>
-    <string name="badge_fast">やや速い · 一呼吸</string>
-    <string name="badge_alert">速すぎます · 減速を</string>
-    <string name="rate_sub">字 / 分（EMA τ=2.0s · &gt;350ms 無音除外）</string>
-    <string name="seg_rate_empty">文平均: --</string>
-    <string name="seg_rate_fmt">文平均: %1$d 字/分</string>
-    <string name="vad_idle">VAD 待機</string>
+    <string name="badge_waiting">待機中</string>
+    <string name="badge_slow">やや遅い</string>
+    <string name="badge_comfort">快適</string>
+    <string name="badge_fast">やや速い</string>
+    <string name="badge_alert">速すぎます</string>
+    <string name="rate_sub">字/分 · EMA τ=2.0s</string>
+    <string name="seg_rate_empty">文平均：--</string>
+    <string name="seg_rate_fmt">文平均：%1$d 字/分</string>
+    <string name="vad_idle">待機</string>
     <string name="vad_stopped">停止</string>
-    <string name="vad_speaking_fmt">VAD 発話中 · 累計 %1$.1fs</string>
-    <string name="vad_silence_fmt">VAD 無音スキップ · 累計 %1$.1fs</string>
-    <string name="tx_header">認識テキスト</string>
-    <string name="tx_hint">下の「開始」を押して話してください。</string>
-    <string name="tx_waiting">発話を待っています…</string>
+    <string name="vad_speaking_fmt">発話 · %1$.1fs</string>
+    <string name="vad_silence_fmt">無音 · %1$.1fs</string>
+    <string name="zone_fmt">%1$d–%2$d 字/分</string>
+    <string name="zone_max_fmt">≤ %1$d 字/分</string>
+    <string name="tx_hint">「開始」を押して話してください。</string>
+    <string name="tx_waiting">計測中…</string>
     <string name="tx_need_perm">マイク権限が必要です。</string>
-    <string name="limit_fmt">目標上限: %1$d 字/分</string>
-    <string name="preset_calm">緩やか 180</string>
-    <string name="preset_normal">標準 220</string>
-    <string name="preset_explain">解説 260</string>
-    <string name="opt_vibrate">振動アラート</string>
-    <string name="opt_beep">通知音アラート</string>
-    <string name="btn_loading">モデル読込中…</string>
+    <string name="btn_loading">読込中…</string>
     <string name="btn_start">開始</string>
     <string name="btn_stop">停止</string>
-    <string name="err_fmt">エラー: %1$s</string>
+    <string name="err_fmt">エラー：%1$s</string>
+
+    <!-- Stats tab -->
+    <string name="stats_title">統計</string>
+    <string name="stats_clear">消去</string>
+    <string name="stats_sessions">回数</string>
+    <string name="stats_avg">平均</string>
+    <string name="stats_peak">最大</string>
+    <string name="stats_zone">適正率</string>
+    <string name="stats_alerts_fmt">速い %1$d · 遅い %2$d · %3$.0fs</string>
+    <string name="stats_recent">履歴</string>
+    <string name="stats_empty">履歴はありません</string>
+    <string name="stats_row_fmt">平均 %1$d · 最大 %2$d · 適正 %3$d%%</string>
+    <string name="stats_row_sub_fmt">%1$.0fs · 速い %2$d · 遅い %3$d</string>
+
+    <!-- Me tab -->
+    <string name="me_version_fmt">バージョン %1$s (%2$d)</string>
+    <string name="me_update_title">アップデート</string>
+    <string name="me_update_check">更新を確認</string>
+    <string name="me_update_checking">確認中…</string>
+    <string name="me_update_download">APK をダウンロード</string>
+    <string name="me_update_latest">最新バージョンです</string>
+    <string name="me_update_available_fmt">新バージョン %1$s (%2$s)</string>
+    <string name="me_update_error_fmt">確認失敗：%1$s</string>
+    <string name="me_update_route_fmt">経路：%1$s</string>
+    <string name="me_guide_title">使い方</string>
+    <string name="me_guide_open">表示</string>
+    <string name="me_guide_body">1. 発話区間 EMA（τ=2.0s）は 350ms 以上の無音を除外します。\n\n2. 速すぎ通知は上限 +15 字/分を 360ms 継続で発動します。\n\n3. 遅すぎ通知（任意）は連続発話 1.2s 以上かつ 2.5s 継続時のみ控えめに通知します。\n\n4. 処理はすべて端末内オフラインで動作します。</string>
+    <string name="me_settings_title">話速設定</string>
+    <string name="limit_fmt">上限：%1$d 字/分</string>
+    <string name="slow_toggle">低速通知（任意）</string>
+    <string name="slow_limit_fmt">下限：%1$d 字/分</string>
+    <string name="preset_calm">180</string>
+    <string name="preset_normal">220</string>
+    <string name="preset_explain">260</string>
+    <string name="opt_vibrate">振動</string>
+    <string name="opt_beep">通知音</string>
+    <string name="mirror_label">取得経路</string>
+    <string name="mirror_auto">自動</string>
+    <string name="mirror_direct">直接</string>
+    <string name="mirror_proxy">ミラー</string>
+    <string name="about_license">Apache-2.0 · © 2026 Tong Li (QuietPhoenix)</string>
+    <string name="about_repo">github.com/ssesweb/paceline</string>
 </resources>
