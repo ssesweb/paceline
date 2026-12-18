@@ -62,22 +62,24 @@ jobs:
           path: paceline-zh14m-debug.apk
 
   macos:
-    runs-on: macos-latest
+    runs-on: [self-hosted, macOS, ARM64]
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install dependencies
+      - name: Setup Python venv & install dependencies
         run: |
+          PY="$(command -v /opt/homebrew/bin/python3.12 || command -v /opt/homebrew/bin/python3.13 || command -v /opt/homebrew/bin/python3 || command -v python3)"
+          echo "Using Python: $PY ($($PY --version))"
+          rm -rf .venv-build
+          "$PY" -m venv .venv-build
+          source .venv-build/bin/activate
           python -m pip install --upgrade pip
           pip install -r desktop/requirements.txt pyinstaller
 
       - name: Build macOS icon.icns
         run: |
-          ICONSET=/tmp/icon.iconset
+          ICONSET=/tmp/paceline-icon.iconset
+          rm -rf "$ICONSET"
           mkdir -p "$ICONSET"
           for sz in 16 32 128 256 512; do
             sips -z $sz $sz assets/icon.png --out "$ICONSET/icon_${sz}x${sz}.png" >/dev/null
@@ -89,6 +91,7 @@ jobs:
       - name: Package paceline.app
         working-directory: desktop
         run: |
+          source ../.venv-build/bin/activate
           pyinstaller --noconfirm --clean --windowed \
             --name paceline \
             --icon icon.icns \
@@ -106,7 +109,7 @@ jobs:
           with open(p, "wb") as f:
               plistlib.dump(pl, f)
           PY
-          cd dist && zip -r ../paceline-macos-arm64.zip paceline.app
+          cd dist && rm -f ../paceline-macos-arm64.zip && zip -r ../paceline-macos-arm64.zip paceline.app
 
       - uses: actions/upload-artifact@v4
         with:
