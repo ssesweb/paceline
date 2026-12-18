@@ -121,7 +121,7 @@ class MainActivity : Activity() {
 
         // Header
         root.addView(TextView(this).apply {
-            text = "语速尺"
+            text = "PaceLine · 语速尺"
             textSize = 26f
             setTextColor(Color.WHITE)
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)

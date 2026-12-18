@@ -1,15 +1,15 @@
 <div align="center">
 
-<a href="https://github.com/ssesweb/yusuchi">
-  <img src="assets/icon.png" width="84" height="84" alt="YuSuChi (语速尺)" />
+<a href="https://github.com/ssesweb/paceline">
+  <img src="assets/icon.png" width="84" height="84" alt="PaceLine (语速尺)" />
 </a>
 
-<h1>YuSuChi (语速尺)</h1>
+<h1>PaceLine (语速尺)</h1>
 
 <p><strong>Lightweight, offline, real-time Chinese speaking-rate meter for macOS, Windows, and Android.</strong></p>
 
 <p>
-  <a href="https://github.com/ssesweb/yusuchi/actions/workflows/build.yml"><img src="https://github.com/ssesweb/yusuchi/actions/workflows/build.yml/badge.svg" alt="Build" /></a>
+  <a href="https://github.com/ssesweb/paceline/actions/workflows/build.yml"><img src="https://github.com/ssesweb/paceline/actions/workflows/build.yml/badge.svg" alt="Build" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-blue.svg" alt="License: Apache-2.0" /></a>
   <img src="https://img.shields.io/badge/Platforms-macOS%20%7C%20Windows%20%7C%20Android-lightgrey.svg" alt="Platforms" />
 </p>
@@ -27,35 +27,35 @@ Pipeline: `16 kHz PCM` → `Silero VAD` (drops pauses `> 350 ms`) → `sherpa-on
 
 ## Quick Start
 
-Download the latest build artifact from [GitHub Actions](https://github.com/ssesweb/yusuchi/actions/workflows/build.yml):
+Download the latest build artifact from [GitHub Actions](https://github.com/ssesweb/paceline/actions/workflows/build.yml):
 
 ### macOS (primary, `arm64`)
 
-1. Unzip `yusuchi-macos-arm64.zip`.
+1. Unzip `paceline-macos-arm64.zip`.
 2. If Gatekeeper flags the unsigned app, clear the quarantine attribute:
 
 ```bash
-xattr -dr com.apple.quarantine yusuchi.app
+xattr -dr com.apple.quarantine paceline.app
 ```
 
-3. Open `yusuchi.app` and grant Microphone access. First launch downloads ~25 MB of models to the user cache.
+3. Open `paceline.app` and grant Microphone access. First launch downloads ~25 MB of models to the user cache.
 
 Run from source (GUI or terminal):
 
 ```bash
 cd desktop
 pip install -r requirements.txt
-python3 yusuchi_desktop.py        # always-on-top mini HUD
-python3 yusuchi_desktop.py --cli  # terminal mode
+python3 paceline_desktop.py        # always-on-top mini HUD
+python3 paceline_desktop.py --cli  # terminal mode
 ```
 
 ### Windows (`x64`)
 
-Unzip `yusuchi-windows-x64.zip` and launch `yusuchi.exe`. First launch caches the offline models automatically.
+Unzip `paceline-windows-x64.zip` and launch `paceline.exe`. First launch caches the offline models automatically.
 
 ### Android (`arm64-v8a`)
 
-Install `yusuchi-zh14m-debug.apk` (models bundled, works offline immediately after install) and allow Microphone permission.
+Install `paceline-zh14m-debug.apk` (models bundled, works offline immediately after install) and allow Microphone permission.
 
 ## Algorithm & Benchmarks
 
@@ -82,10 +82,10 @@ Auxiliary readout `R_seg` resets after `≥ 350 ms` of silence, displays only wh
 ## Build from Source & Project Layout
 
 ```text
-yusuchi/
+paceline/
 ├── desktop/                    # Python + sherpa-onnx + sounddevice + tkinter
 │   ├── requirements.txt
-│   └── yusuchi_desktop.py
+│   └── paceline_desktop.py
 ├── android/                    # Native Kotlin Android app (arm64-v8a)
 │   └── app/src/main/java/top/quietphoenix/yusuchi/MainActivity.kt
 ├── assets/                     # App icons (icon.png, icon.ico)
@@ -94,7 +94,7 @@ yusuchi/
 └── NOTICE
 ```
 
-- **Desktop**: `cd desktop && pip install -r requirements.txt && python3 yusuchi_desktop.py`
+- **Desktop**: `cd desktop && pip install -r requirements.txt && python3 paceline_desktop.py`
 - **Android**: download `sherpa-onnx-2.0.4.aar` into `android/app/libs/` and `silero_vad.onnx` + `streaming-zipformer-zh-14M` int8 files into `android/app/src/main/assets/models/`, then run `gradle assembleDebug` inside `android/`.
 
 ## License

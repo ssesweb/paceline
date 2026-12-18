@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Yusuchi (语速尺) - Ultra-lightweight cross-platform speaking-rate monitor.
+"""PaceLine (语速尺) - Ultra-lightweight cross-platform speaking-rate monitor.
 
 Pipeline:
   16 kHz mono PCM (32ms frames)
@@ -69,13 +69,13 @@ REQUIRED_FILES = [
 def get_models_dir() -> Path:
     sys_name = platform.system()
     if sys_name == "Darwin":
-        base = Path.home() / "Library" / "Application Support" / "yusuchi" / "models"
+        base = Path.home() / "Library" / "Application Support" / "paceline" / "models"
     elif sys_name == "Windows":
         local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-        base = Path(local) / "yusuchi" / "models"
+        base = Path(local) / "paceline" / "models"
     else:
         xdg = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
-        base = Path(xdg) / "yusuchi" / "models"
+        base = Path(xdg) / "paceline" / "models"
     base.mkdir(parents=True, exist_ok=True)
     return base
 
@@ -135,7 +135,7 @@ def play_alert_chime() -> None:
     threading.Thread(target=_run, daemon=True).start()
 
 
-class YusuchiEngine:
+class PaceLineEngine:
     def __init__(self, models_dir: Path, on_update: Callable[[dict], None]):
         import sherpa_onnx
 
@@ -326,11 +326,11 @@ def run_cli(limit: int, no_sound: bool) -> None:
             flush=True,
         )
 
-    engine = YusuchiEngine(models_dir, _on_update)
+    engine = PaceLineEngine(models_dir, _on_update)
     engine.target_limit = limit
     engine.sound_enabled = not no_sound
     engine.start()
-    print("语速尺 CLI 已启动，按 Ctrl+C 停止。")
+    print("PaceLine (语速尺) CLI 已启动，按 Ctrl+C 停止。")
     try:
         while engine.running:
             time.sleep(0.2)
@@ -344,7 +344,7 @@ def run_gui() -> None:
     import tkinter as tk
 
     root = tk.Tk()
-    root.title("语速尺")
+    root.title("PaceLine · 语速尺")
     root.geometry("330x310")
     root.configure(bg="#0F0F12")
     root.attributes("-topmost", True)
@@ -374,7 +374,7 @@ def run_gui() -> None:
     ctrl = tk.Frame(root, bg="#0F0F12")
     ctrl.pack(fill="x", padx=12)
 
-    engine_holder: list[YusuchiEngine | None] = [None]
+    engine_holder: list[PaceLineEngine | None] = [None]
 
     def _on_limit_change(_val=None):
         v = limit_var.get()
@@ -453,7 +453,7 @@ def run_gui() -> None:
     def _init_bg():
         try:
             mdir = ensure_models(lambda msg: root.after(0, state_var.set, msg))
-            eng = YusuchiEngine(mdir, lambda st: root.after(0, _apply_ui, st))
+            eng = PaceLineEngine(mdir, lambda st: root.after(0, _apply_ui, st))
             engine_holder[0] = eng
 
             def _ready():
@@ -477,7 +477,7 @@ def run_gui() -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Yusuchi (语速尺) 跨端离线语速检测")
+    parser = argparse.ArgumentParser(description="PaceLine (语速尺) 跨端离线语速检测")
     parser.add_argument("--cli", action="store_true", help="终端模式运行")
     parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="目标语速上限（字/分）")
     parser.add_argument("--no-sound", action="store_true", help="关闭超速提示音")
