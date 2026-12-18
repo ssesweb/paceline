@@ -33,7 +33,7 @@
 | :--- | :--- |
 | **macOS** (`arm64`) | [paceline-macos-arm64.zip](https://github.com/ssesweb/paceline/releases/latest/download/paceline-macos-arm64.zip) |
 | **Windows** (`x64`) | [paceline-windows-x64.zip](https://github.com/ssesweb/paceline/releases/latest/download/paceline-windows-x64.zip) |
-| **Android** (`arm64-v8a`) | [paceline-zh14m-debug.apk](https://github.com/ssesweb/paceline/releases/latest/download/paceline-zh14m-debug.apk) |
+| **Android** (`arm64-v8a`) | [paceline-android-arm64.apk](https://github.com/ssesweb/paceline/releases/latest/download/paceline-android-arm64.apk) |
 
 <br>
 
@@ -41,7 +41,7 @@
 
 - **macOS（`arm64`）**：`paceline-macos-arm64.zip` を展開。未署名警告が出る場合は `xattr -dr com.apple.quarantine paceline.app` を実行して起動し、マイク権限を許可してください。
 - **Windows（`x64`）**：`paceline-windows-x64.zip` を展開し `paceline.exe` を起動します。
-- **Android（`arm64-v8a`）**：`paceline-zh14m-debug.apk`（モデル同梱）をインストールし、マイク権限を許可してください。
+- **Android（`arm64-v8a`）**：`paceline-android-arm64.apk`（モデル分離署名版、初回起動時に約 25 MB のモデルを取得）をインストールし、マイク権限を許可してください。
 
 ソースから実行（初回起動時に約 25 MB の量子化モデルをキャッシュ。UI はシステム言語 `en` / `zh` / `zh-Hant` / `ja` に自動追従）：
 

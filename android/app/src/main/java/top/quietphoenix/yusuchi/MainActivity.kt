@@ -35,6 +35,7 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
@@ -89,6 +90,7 @@ class MainActivity : Activity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val running = AtomicBoolean(false)
     private val modelReady = AtomicBoolean(false)
+    private val modelDownloading = AtomicBoolean(false)
 
     private var vad: Vad? = null
     private var recognizer: OnlineRecognizer? = null
@@ -128,6 +130,7 @@ class MainActivity : Activity() {
     private lateinit var tvSegRate: TextView
     private lateinit var tvVadState: TextView
     private lateinit var tvTranscript: TextView
+    private lateinit var modelProgressBar: ProgressBar
     private lateinit var btnToggle: Button
 
     // Stats tab views
@@ -144,6 +147,8 @@ class MainActivity : Activity() {
     private lateinit var tvUpdateNotes: TextView
     private lateinit var btnCheckUpdate: Button
     private lateinit var btnDownloadApk: Button
+    private lateinit var tvModelStatus: TextView
+    private lateinit var btnRedownloadModel: Button
     private lateinit var tvLimitLabel: TextView
     private lateinit var seekLimit: SeekBar
     private lateinit var presetButtons: List<Pair<Int, Button>>
@@ -381,11 +386,19 @@ class MainActivity : Activity() {
             ellipsize = TextUtils.TruncateAt.START
         }
         txCard.addView(tvTranscript)
+        modelProgressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 0
+            visibility = View.GONE
+        }
+        txCard.addView(modelProgressBar, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(6)
+        ).apply { topMargin = dp(8) })
         root.addView(txCard, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = dp(20) })
 
-        // Primary Start / Stop CTA
+        // Primary Start / Stop / Download Model CTA
         btnToggle = Button(this).apply {
             text = getString(R.string.btn_loading)
             textSize = 16f
@@ -394,7 +407,11 @@ class MainActivity : Activity() {
             setTextColor(colBg)
             background = roundBg(Color.parseColor("#4F525C"), 999)
             setOnClickListener {
-                if (running.get()) stopListening() else checkPermissionAndStart()
+                when {
+                    running.get() -> stopListening()
+                    !modelReady.get() -> startModelDownloadAsync()
+                    else -> checkPermissionAndStart()
+                }
             }
         }
         root.addView(btnToggle, LinearLayout.LayoutParams(
@@ -696,6 +713,51 @@ class MainActivity : Activity() {
             setTextColor(colMuted)
         })
         root.addView(guideCard, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(12) })
+
+        // 2.5 Offline Model management row (thin APK)
+        val modelCard = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = roundBg(colSurface, 20)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+        }
+        val modelCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        modelCol.addView(TextView(this).apply {
+            text = getString(R.string.me_model_title)
+            textSize = 15f
+            setTextColor(colText)
+        })
+        tvModelStatus = TextView(this).apply {
+            text = getString(R.string.me_model_missing)
+            textSize = 12f
+            fontFeatureSettings = "tnum"
+            setTextColor(colMuted)
+            setPadding(0, dp(2), 0, 0)
+        }
+        modelCol.addView(tvModelStatus)
+        modelCard.addView(modelCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        btnRedownloadModel = Button(this).apply {
+            text = getString(R.string.me_model_redownload)
+            textSize = 12f
+            isAllCaps = false
+            setTextColor(colText)
+            background = roundBg(colElevated, 999)
+            setPadding(dp(12), dp(4), dp(12), dp(4))
+            setOnClickListener {
+                if (running.get()) stopListening()
+                modelReady.set(false)
+                ModelDownloader.deleteModels(this@MainActivity)
+                refreshModelStatusUi()
+                switchTab(TAB_LIVE)
+                startModelDownloadAsync()
+            }
+        }
+        modelCard.addView(btnRedownloadModel, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)
+        ))
+        root.addView(modelCard, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { bottomMargin = dp(12) })
 
@@ -1011,11 +1073,85 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun refreshModelStatusUi() {
+        if (!::tvModelStatus.isInitialized) return
+        if (ModelDownloader.isModelReady(this)) {
+            val mb = ModelDownloader.getModelSizeBytes(this) / 1048576.0
+            tvModelStatus.text = getString(R.string.me_model_ready_fmt, mb)
+        } else {
+            tvModelStatus.text = getString(R.string.me_model_missing)
+        }
+    }
+
     private fun initModelsAsync() {
+        refreshModelStatusUi()
+        if (!ModelDownloader.isModelReady(this)) {
+            mainHandler.post {
+                tvStateBadge.text = getString(R.string.badge_need_model)
+                tvStateBadge.setTextColor(colAmber)
+                tvStateBadge.background = roundBg(Color.parseColor("#3B301B"), 999)
+                btnToggle.isEnabled = true
+                btnToggle.text = getString(R.string.btn_download_model)
+                btnToggle.background = roundBg(colText, 999)
+                btnToggle.setTextColor(colBg)
+            }
+            return
+        }
+        loadModelsFromDiskAsync()
+    }
+
+    private fun startModelDownloadAsync() {
+        if (modelDownloading.getAndSet(true)) return
+        btnToggle.isEnabled = false
+        btnToggle.text = getString(R.string.btn_loading)
+        btnToggle.background = roundBg(Color.parseColor("#4F525C"), 999)
+        modelProgressBar.visibility = View.VISIBLE
+        modelProgressBar.progress = 0
+        tvStateBadge.text = getString(R.string.badge_loading)
+        tvStateBadge.setTextColor(Color.parseColor("#D8D8E6"))
+        tvStateBadge.background = roundBg(colStroke, 999)
+
+        val mode = settings.mirrorMode
+        Thread {
+            try {
+                ModelDownloader.downloadAndExtract(this, mode) { pct, route ->
+                    mainHandler.post {
+                        modelProgressBar.progress = pct
+                        if (pct >= 100 || route.isEmpty()) {
+                            tvTranscript.text = getString(R.string.model_extracting)
+                        } else {
+                            tvTranscript.text = getString(R.string.model_downloading_fmt, pct, route)
+                        }
+                    }
+                }
+                modelDownloading.set(false)
+                mainHandler.post {
+                    modelProgressBar.visibility = View.GONE
+                    refreshModelStatusUi()
+                    loadModelsFromDiskAsync()
+                }
+            } catch (t: Throwable) {
+                modelDownloading.set(false)
+                mainHandler.post {
+                    modelProgressBar.visibility = View.GONE
+                    tvStateBadge.text = getString(R.string.badge_load_failed)
+                    tvStateBadge.setTextColor(colRed)
+                    tvTranscript.text = getString(R.string.model_failed_fmt, (t.message ?: "network").take(64))
+                    btnToggle.isEnabled = true
+                    btnToggle.text = getString(R.string.model_retry)
+                    btnToggle.background = roundBg(colText, 999)
+                    btnToggle.setTextColor(colBg)
+                }
+            }
+        }.start()
+    }
+
+    private fun loadModelsFromDiskAsync() {
+        val modelDir = ModelDownloader.getModelsDir(this).absolutePath
         Thread {
             try {
                 val sileroCfg = SileroVadModelConfig(
-                    model = "models/silero_vad.onnx",
+                    model = "$modelDir/silero_vad.onnx",
                     threshold = 0.5f,
                     minSilenceDuration = 0.35f,
                     minSpeechDuration = 0.15f,
@@ -1029,16 +1165,16 @@ class MainActivity : Activity() {
                     provider = "cpu",
                     debug = false
                 )
-                vad = Vad(assets, vadCfg)
+                vad = Vad(null, vadCfg)
 
                 val transducer = OnlineTransducerModelConfig(
-                    encoder = "models/encoder-epoch-99-avg-1.int8.onnx",
-                    decoder = "models/decoder-epoch-99-avg-1.int8.onnx",
-                    joiner = "models/joiner-epoch-99-avg-1.int8.onnx"
+                    encoder = "$modelDir/encoder-epoch-99-avg-1.int8.onnx",
+                    decoder = "$modelDir/decoder-epoch-99-avg-1.int8.onnx",
+                    joiner = "$modelDir/joiner-epoch-99-avg-1.int8.onnx"
                 )
                 val modelCfg = OnlineModelConfig(
                     transducer = transducer,
-                    tokens = "models/tokens.txt",
+                    tokens = "$modelDir/tokens.txt",
                     numThreads = 2,
                     debug = false,
                     provider = "cpu"
@@ -1050,22 +1186,29 @@ class MainActivity : Activity() {
                     enableEndpoint = false,
                     decodingMethod = "greedy_search"
                 )
-                recognizer = OnlineRecognizer(assets, recCfg)
+                recognizer = OnlineRecognizer(null, recCfg)
                 modelReady.set(true)
 
                 mainHandler.post {
+                    refreshModelStatusUi()
                     tvStateBadge.text = getString(R.string.badge_ready)
                     tvStateBadge.setTextColor(colGreen)
                     tvStateBadge.background = roundBg(Color.parseColor("#15241C"), 999)
+                    tvTranscript.text = getString(R.string.tx_hint)
                     btnToggle.isEnabled = true
                     btnToggle.text = getString(R.string.btn_start)
                     btnToggle.background = roundBg(colText, 999)
+                    btnToggle.setTextColor(colBg)
                 }
             } catch (t: Throwable) {
                 mainHandler.post {
                     tvStateBadge.text = getString(R.string.badge_load_failed)
                     tvStateBadge.setTextColor(colRed)
                     tvTranscript.text = getString(R.string.err_fmt, t.message ?: t.javaClass.simpleName)
+                    btnToggle.isEnabled = true
+                    btnToggle.text = getString(R.string.model_retry)
+                    btnToggle.background = roundBg(colText, 999)
+                    btnToggle.setTextColor(colBg)
                 }
             }
         }.start()

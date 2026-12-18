@@ -78,4 +78,16 @@
     <string name="mirror_proxy">ミラー</string>
     <string name="about_license">Apache-2.0 · © 2026 Tong Li (QuietPhoenix)</string>
     <string name="about_repo">github.com/ssesweb/paceline</string>
+
+    <!-- Thin APK model downloader -->
+    <string name="badge_need_model">モデル未取得</string>
+    <string name="btn_download_model">モデルを取得 (~25 MB)</string>
+    <string name="model_downloading_fmt">取得中… %1$d%% (%2$s)</string>
+    <string name="model_extracting">展開中…</string>
+    <string name="model_failed_fmt">取得失敗：%1$s</string>
+    <string name="model_retry">再試行</string>
+    <string name="me_model_title">オフラインモデル</string>
+    <string name="me_model_ready_fmt">保存済 · %1$.1f MB</string>
+    <string name="me_model_missing">未取得 (~25 MB)</string>
+    <string name="me_model_redownload">再取得</string>
 </resources>

@@ -30,7 +30,7 @@ object UpdateChecker {
     const val REPO_SLUG = "ssesweb/paceline"
     const val API_LATEST_URL = "https://api.github.com/repos/$REPO_SLUG/releases/latest"
     const val RELEASES_PAGE_URL = "https://github.com/$REPO_SLUG/releases"
-    const val DEFAULT_APK_NAME = "paceline-zh14m-debug.apk"
+    const val DEFAULT_APK_NAME = "paceline-android-arm64.apk"
 
     private val PROXY_PREFIXES = listOf(
         "https://ghproxy.net/",

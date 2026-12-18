@@ -33,7 +33,7 @@
 | :--- | :--- |
 | **macOS** (`arm64`) | [paceline-macos-arm64.zip](https://github.com/ssesweb/paceline/releases/latest/download/paceline-macos-arm64.zip) |
 | **Windows** (`x64`) | [paceline-windows-x64.zip](https://github.com/ssesweb/paceline/releases/latest/download/paceline-windows-x64.zip) |
-| **Android** (`arm64-v8a`) | [paceline-zh14m-debug.apk](https://github.com/ssesweb/paceline/releases/latest/download/paceline-zh14m-debug.apk) |
+| **Android** (`arm64-v8a`) | [paceline-android-arm64.apk](https://github.com/ssesweb/paceline/releases/latest/download/paceline-android-arm64.apk) |
 
 <br>
 
@@ -41,7 +41,7 @@
 
 - **macOS（`arm64`）**：解压 `paceline-macos-arm64.zip`。如提示未签名应用，执行 `xattr -dr com.apple.quarantine paceline.app` 后打开并允许麦克风权限。
 - **Windows（`x64`）**：解压 `paceline-windows-x64.zip` 并运行 `paceline.exe`。
-- **Android（`arm64-v8a`）**：安装 `paceline-zh14m-debug.apk`（内置离线模型，开箱即用）并授权麦克风权限。
+- **Android（`arm64-v8a`）**：安装 `paceline-android-arm64.apk`（壳模分离签名版，首次启动通过直连/镜像自动下载约 25 MB 离线模型）并授权麦克风权限。
 
 桌面端源码运行（首次启动自动缓存约 25 MB 量化模型；界面自动匹配系统语言 `en` / `zh` / `zh-Hant` / `ja`）：
 

@@ -11,14 +11,42 @@ android {
         applicationId = "top.quietphoenix.yusuchi"
         minSdk = 24
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.3.1"
         ndk {
             abiFilters += "arm64-v8a"
         }
     }
 
+    val ksPath = System.getenv("ANDROID_KEYSTORE_PATH")
+    val ksPass = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+    val kAlias = System.getenv("ANDROID_KEY_ALIAS")
+    val kPass = System.getenv("ANDROID_KEY_PASSWORD")
+    val hasReleaseSigning = !ksPath.isNullOrBlank() &&
+        !ksPass.isNullOrBlank() &&
+        !kAlias.isNullOrBlank() &&
+        !kPass.isNullOrBlank()
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(ksPath!!)
+                storePassword = ksPass
+                keyAlias = kAlias
+                keyPassword = kPass
+            }
+        }
+    }
+
     buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
+        }
         debug {
             isMinifyEnabled = false
         }
@@ -32,9 +60,6 @@ android {
         jvmTarget = "17"
     }
 
-    androidResources {
-        noCompress += listOf("onnx", "txt")
-    }
     packaging {
         jniLibs {
             useLegacyPackaging = true

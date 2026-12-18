@@ -32,34 +32,57 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - name: Download sherpa-onnx AAR & offline models
+      - name: Download sherpa-onnx AAR & build models bundle
         run: |
-          mkdir -p android/app/libs android/app/src/main/assets/models
+          mkdir -p android/app/libs /tmp/paceline-models
           curl -fL -sS -o android/app/libs/sherpa-onnx-2.0.4.aar \
             https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-2.0.4.aar
           BASE="https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models"
-          curl -fL -sS -o android/app/src/main/assets/models/silero_vad.onnx \
+          curl -fL -sS -o /tmp/paceline-models/silero_vad.onnx \
             "$BASE/silero_vad.onnx"
           curl -fL -sS -o /tmp/zh14m.tar.bz2 \
             "$BASE/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23.tar.bz2"
           tar -xjf /tmp/zh14m.tar.bz2 -C /tmp
           ZH="/tmp/sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23"
-          cp "$ZH/encoder-epoch-99-avg-1.int8.onnx" android/app/src/main/assets/models/
-          cp "$ZH/decoder-epoch-99-avg-1.int8.onnx" android/app/src/main/assets/models/
-          cp "$ZH/joiner-epoch-99-avg-1.int8.onnx" android/app/src/main/assets/models/
-          cp "$ZH/tokens.txt" android/app/src/main/assets/models/
+          cp "$ZH/encoder-epoch-99-avg-1.int8.onnx" /tmp/paceline-models/
+          cp "$ZH/decoder-epoch-99-avg-1.int8.onnx" /tmp/paceline-models/
+          cp "$ZH/joiner-epoch-99-avg-1.int8.onnx" /tmp/paceline-models/
+          cp "$ZH/tokens.txt" /tmp/paceline-models/
+          (cd /tmp/paceline-models && zip -q -r "$GITHUB_WORKSPACE/paceline-zh14m-models.zip" .)
+          ls -lh paceline-zh14m-models.zip
 
-      - name: Build arm64-v8a Debug APK
+      - name: Decode Release Keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/paceline-release.jks"
+          ls -l "$RUNNER_TEMP/paceline-release.jks"
+
+      - name: Build signed arm64-v8a Release APK
         working-directory: android
-        run: gradle assembleDebug --no-daemon --console=plain
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/paceline-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle assembleRelease --no-daemon --console=plain
 
-      - name: Prepare APK Artifact
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk paceline-zh14m-debug.apk
+      - name: Verify APK signature & prepare artifacts
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk paceline-android-arm64.apk
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          "$SDK_ROOT/build-tools/34.0.0/apksigner" verify --print-certs paceline-android-arm64.apk
+          ls -lh paceline-android-arm64.apk paceline-zh14m-models.zip
 
       - uses: actions/upload-artifact@v4
         with:
           name: paceline-android-arm64
-          path: paceline-zh14m-debug.apk
+          path: paceline-android-arm64.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paceline-zh14m-models
+          path: paceline-zh14m-models.zip
 
   macos:
     runs-on: [self-hosted, macOS, ARM64]

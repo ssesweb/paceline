@@ -33,7 +33,7 @@
 | :--- | :--- |
 | **macOS** (`arm64`) | [paceline-macos-arm64.zip](https://github.com/ssesweb/paceline/releases/latest/download/paceline-macos-arm64.zip) |
 | **Windows** (`x64`) | [paceline-windows-x64.zip](https://github.com/ssesweb/paceline/releases/latest/download/paceline-windows-x64.zip) |
-| **Android** (`arm64-v8a`) | [paceline-zh14m-debug.apk](https://github.com/ssesweb/paceline/releases/latest/download/paceline-zh14m-debug.apk) |
+| **Android** (`arm64-v8a`) | [paceline-android-arm64.apk](https://github.com/ssesweb/paceline/releases/latest/download/paceline-android-arm64.apk) |
 
 <br>
 
@@ -41,7 +41,7 @@
 
 - **macOS（`arm64`）**：解壓 `paceline-macos-arm64.zip`。若提示未簽章應用，執行 `xattr -dr com.apple.quarantine paceline.app` 後開啟並允許麥克風權限。
 - **Windows（`x64`）**：解壓 `paceline-windows-x64.zip` 並執行 `paceline.exe`。
-- **Android（`arm64-v8a`）**：安裝 `paceline-zh14m-debug.apk`（內建離線模型）並授權麥克風權限。
+- **Android（`arm64-v8a`）**：安裝 `paceline-android-arm64.apk`（殼模分離簽章版，首次啟動透過直連/鏡像自動下載約 25 MB 離線模型）並授權麥克風權限。
 
 桌面端原始碼執行（首次啟動自動快取約 25 MB 量化模型；介面依系統語言自動切換 `en` / `zh` / `zh-Hant` / `ja`）：
 

@@ -78,4 +78,16 @@
     <string name="mirror_proxy">鏡像</string>
     <string name="about_license">Apache-2.0 · © 2026 Tong Li (QuietPhoenix)</string>
     <string name="about_repo">github.com/ssesweb/paceline</string>
+
+    <!-- Thin APK model downloader -->
+    <string name="badge_need_model">需下載模型</string>
+    <string name="btn_download_model">下載離線模型（~25 MB）</string>
+    <string name="model_downloading_fmt">下載模型中… %1$d%%（%2$s）</string>
+    <string name="model_extracting">解壓準備中…</string>
+    <string name="model_failed_fmt">下載失敗：%1$s</string>
+    <string name="model_retry">重試下載</string>
+    <string name="me_model_title">離線模型</string>
+    <string name="me_model_ready_fmt">已快取 · %1$.1f MB</string>
+    <string name="me_model_missing">尚未下載（~25 MB）</string>
+    <string name="me_model_redownload">重新下載</string>
 </resources>

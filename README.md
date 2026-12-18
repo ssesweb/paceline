@@ -33,7 +33,7 @@
 | :--- | :--- |
 | **macOS** (`arm64`) | [paceline-macos-arm64.zip](https://github.com/ssesweb/paceline/releases/latest/download/paceline-macos-arm64.zip) |
 | **Windows** (`x64`) | [paceline-windows-x64.zip](https://github.com/ssesweb/paceline/releases/latest/download/paceline-windows-x64.zip) |
-| **Android** (`arm64-v8a`) | [paceline-zh14m-debug.apk](https://github.com/ssesweb/paceline/releases/latest/download/paceline-zh14m-debug.apk) |
+| **Android** (`arm64-v8a`) | [paceline-android-arm64.apk](https://github.com/ssesweb/paceline/releases/latest/download/paceline-android-arm64.apk) |
 
 <br>
 
@@ -41,7 +41,7 @@
 
 - **macOS (`arm64`)**: unzip `paceline-macos-arm64.zip`. If Gatekeeper flags the unsigned app, run `xattr -dr com.apple.quarantine paceline.app`, then open `paceline.app` and allow Microphone access.
 - **Windows (`x64`)**: unzip `paceline-windows-x64.zip` and launch `paceline.exe`.
-- **Android (`arm64-v8a`)**: install `paceline-zh14m-debug.apk` (offline models bundled inside) and grant Microphone permission.
+- **Android (`arm64-v8a`)**: install `paceline-android-arm64.apk` (thin signed APK; first run downloads ~25 MB offline models via direct/mirror CDN) and grant Microphone permission.
 
 Run desktop from source (first run caches ~25 MB of quantized ONNX models; UI auto-follows system locale `en` / `zh` / `zh-Hant` / `ja`):
 
