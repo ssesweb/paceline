@@ -1,47 +1,106 @@
-<p align="center">
-  <img src="assets/icon.png" width="64" height="64" alt="PaceLine" />
+<div align="center">
+
+<a href="https://github.com/ssesweb/paceline">
+  <img src="assets/icon.png" width="56" height="56" alt="PaceLine" />
+</a>
+
+<h1>PaceLine</h1>
+
+<p><strong>Offline Chinese speaking-rate monitor — across Mac, PC, and Android.</strong></p>
+
+<p>100% local real-time pacing feedback. Captures 16 kHz audio, skips pauses over 350 ms via Silero VAD, and tracks active speech speed with streaming-zipformer-zh-14M int8—zero cloud upload, zero bloat.</p>
+
+<p>
+  <a href="https://github.com/ssesweb/paceline/actions/workflows/build.yml"><img src="https://github.com/ssesweb/paceline/actions/workflows/build.yml/badge.svg" alt="Build" /></a>
+  <a href="https://github.com/ssesweb/paceline/actions/workflows/build.yml"><img src="https://img.shields.io/badge/Version-0.2.0-dfb053?labelColor=151412" alt="Version 0.2.0" /></a>
+  <img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Android-151412?labelColor=dfb053" alt="Platform" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-dfb053?labelColor=151412" alt="Apache-2.0 License" /></a>
 </p>
 
-# PaceLine
+<p>
+  <strong>English</strong> · <a href="docs/README_ZH.md">简体中文</a> · <a href="docs/README_ZH_HANT.md">繁體中文</a> · <a href="docs/README_JA.md">日本語</a>
+</p>
 
-Offline, real-time Chinese speaking-rate monitor for macOS, Windows, and Android.
+</div>
 
-**English** · [简体中文](docs/README_ZH.md) · [繁體中文](docs/README_ZH_HANT.md) · [日本語](docs/README_JA.md) · [Builds](https://github.com/ssesweb/paceline/actions/workflows/build.yml)
+<br>
+
+## Download
+
+> **Builds & Artifacts**: [GitHub Actions](https://github.com/ssesweb/paceline/actions/workflows/build.yml) · **Roadmap**: [docs/roadmap.md](docs/roadmap.md)
+
+| Platform | Package | Artifact Name |
+| :--- | :--- | :--- |
+| **macOS** | Desktop App Bundle (Apple Silicon `arm64`) | `paceline-macos-arm64` (`paceline.app`) |
+| **Windows x64** | Portable Single-File Executable | `paceline-windows-x64` (`paceline.exe`) |
+| **Android** | Offline Debug APK (`arm64-v8a`, models bundled) | `paceline-android-arm64` (`paceline-zh14m-debug.apk`) |
+
+<br>
 
 ## Quick Start
 
-Download the latest artifact from [GitHub Actions](https://github.com/ssesweb/paceline/actions/workflows/build.yml):
+- **macOS (`arm64`)**: unzip `paceline-macos-arm64.zip`. If Gatekeeper flags the unsigned app, run `xattr -dr com.apple.quarantine paceline.app`, then open `paceline.app` and allow Microphone access.
+- **Windows (`x64`)**: unzip `paceline-windows-x64.zip` and launch `paceline.exe`.
+- **Android (`arm64-v8a`)**: install `paceline-zh14m-debug.apk` (offline models bundled inside) and grant Microphone permission.
 
-- **macOS (`arm64`)**: unzip `paceline-macos-arm64.zip`, run `xattr -dr com.apple.quarantine paceline.app` if unsigned, then open `paceline.app`.
-- **Windows (`x64`)**: unzip `paceline-windows-x64.zip` and run `paceline.exe`.
-- **Android (`arm64-v8a`)**: install `paceline-zh14m-debug.apk` (models bundled).
-
-From source:
+Run desktop from source (first run caches ~25 MB of quantized ONNX models; UI auto-follows system locale `en` / `zh` / `zh-Hant` / `ja`):
 
 ```bash
 cd desktop && pip install -r requirements.txt
-python3 paceline_desktop.py               # GUI
+python3 paceline_desktop.py               # always-on-top HUD
 python3 paceline_desktop.py --cli --lang en
 ```
 
-Desktop downloads ~25 MB of quantized models into the OS cache on first run. UI follows system locale (`en` / `zh` / `zh-Hant` / `ja`).
+<details>
+<summary><strong>Algorithm & Calibration Parameters</strong></summary>
+<br>
 
-## How It Works
+Pipeline: `16 kHz mono PCM (32 ms)` -> `Silero VAD (threshold=0.5, min_silence=0.35 s)` -> `sherpa-onnx streaming-zipformer-zh-14M int8` -> active-speech EMA + auxiliary phrase mean `R_seg`.
 
-`16 kHz PCM` -> `Silero VAD` (drops pauses `> 350 ms`) -> `sherpa-onnx streaming-zipformer-zh-14M int8` -> active-speech EMA (`τ = 2.0 s`, `W_min = 1.0 s`, alert `> limit + 15` for `360 ms`, clear `<= limit`) + auxiliary phrase mean `R_seg`.
+- **Primary alert (`R_inst`)**: active-speech time-decayed EMA, `τ = 2.0 s`, warm-up `W_min = 1.0 s`.
+- **Hysteresis & cooldown**: enter red alert when `R_inst > limit + 15` for `2` consecutive `180 ms` ticks (`360 ms`); clear at `R_inst <= limit`; `2.5 s` sound/vibration cooldown.
+- **Auxiliary readout (`R_seg`)**: resets after `>= 350 ms` silence; shown only when `chars >= 4` and `active >= 1.0 s`; never triggers alerts.
 
-- [docs/algorithm.md](docs/algorithm.md) — smoothing formula, hysteresis, and `R_seg` rules
-- [docs/benchmarks.md](docs/benchmarks.md) — real-audio model comparison and parameter sweep
-- [docs/roadmap.md](docs/roadmap.md) — HarmonyOS evaluation and upcoming items
-- [references/README.md](references/README.md) — upstream runtimes and prior references
+Full specification: [docs/algorithm.md](docs/algorithm.md).
 
-## Layout
+</details>
 
-- `desktop/` — Python + `sherpa-onnx` + `sounddevice` + `tkinter`
-- `android/` — Kotlin app (`arm64-v8a`), localized `res/values*/strings.xml`
-- `docs/`, `references/`, `assets/`, `tmp/` (ignored via `.gitignore`)
-- `.github/workflows/build.yml` — macOS, Windows, Android builds
+<details>
+<summary><strong>Model & Parameter Sweep Benchmark Summary</strong></summary>
+<br>
 
-## License
+| Metric | Rolling 4.5 s (baseline) | EMA `τ = 2.0 s` (`Δ = +15, deb = 2`) |
+| :--- | ---: | ---: |
+| Model size (`zh-14M int8`) | 24.8 MB | **24.8 MB** (`4.1%` ZH MAPE, `0.0215` RTF) |
+| Burst catch rate (`limit = 250`) | 71.4% | **78.6%** |
+| Burst catch latency | 2.14 s | **1.62 s** |
+| False alarms | 0 | **0** |
 
-Copyright 2026 Tong Li (QuietPhoenix). Licensed under [Apache-2.0](LICENSE) ([NOTICE](NOTICE)).
+Full tables (including DSP, bilingual Zipformer, and `SenseVoiceSmall` reference): [docs/benchmarks.md](docs/benchmarks.md).
+
+</details>
+
+<details>
+<summary><strong>Repository Structure</strong></summary>
+<br>
+
+```text
+paceline/
+├── desktop/                     # Python + sherpa-onnx + sounddevice + tkinter
+├── android/                     # Kotlin app (arm64-v8a), res/values*/strings.xml
+├── docs/                        # algorithm, benchmarks, roadmap, localized READMEs
+├── references/                  # Upstream runtimes & comparative notes
+├── assets/                      # App icons (icon.png, icon.ico)
+├── tmp/                         # Local scratch folder (ignored by .gitignore)
+└── .github/workflows/build.yml  # macOS, Windows, and Android CI builds
+```
+
+</details>
+
+<details>
+<summary><strong>License & Attribution</strong></summary>
+<br>
+
+Copyright 2026 Tong Li (QuietPhoenix). Licensed under the **Apache License, Version 2.0**. See [LICENSE](LICENSE), [NOTICE](NOTICE), and [references/README.md](references/README.md).
+
+</details>
