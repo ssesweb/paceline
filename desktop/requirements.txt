@@ -1,0 +1,3 @@
+sherpa-onnx>=1.10.30
+sounddevice>=0.4.6
+numpy>=1.24.0

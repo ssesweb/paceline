@@ -1,0 +1,5 @@
+Yusuchi (语速尺)
+Copyright 2026 Tong Li (QuietPhoenix)
+
+This product includes or references open-source speech models/runtime from
+k2-fsa/sherpa-onnx (Apache-2.0) and Silero VAD (MIT).

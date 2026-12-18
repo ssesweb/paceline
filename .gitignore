@@ -1,0 +1,19 @@
+# Models & prebuilt binaries (downloaded during CI or first run)
+android/app/libs/*.aar
+android/app/src/main/assets/models/
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+
+# Desktop build artifacts
+desktop/dist/
+desktop/build/
+desktop/*.spec
+__pycache__/
+*.pyc
+.venv/
+
+# OS files
+.DS_Store
+Thumbs.db
