@@ -121,13 +121,13 @@ class MainActivity : Activity() {
 
         // Header
         root.addView(TextView(this).apply {
-            text = "PaceLine · 语速尺"
+            text = getString(R.string.header_title)
             textSize = 26f
             setTextColor(Color.WHITE)
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         })
         root.addView(TextView(this).apply {
-            text = "离线 · Silero VAD + zh-14M int8"
+            text = getString(R.string.header_subtitle)
             textSize = 13f
             setTextColor(Color.parseColor("#9A9AA8"))
             setPadding(0, dp(2), 0, dp(18))
@@ -141,7 +141,7 @@ class MainActivity : Activity() {
             setPadding(dp(20), dp(26), dp(20), dp(22))
         }
         tvStateBadge = TextView(this).apply {
-            text = "正在加载离线模型…"
+            text = getString(R.string.badge_loading)
             textSize = 13f
             setTextColor(Color.parseColor("#D8D8E6"))
             background = roundBg(Color.parseColor("#2A2A35"), 999)
@@ -159,14 +159,14 @@ class MainActivity : Activity() {
         statusCard.addView(tvRate)
 
         tvRateSub = TextView(this).apply {
-            text = "字 / 分（EMA τ=2.0s · 剔除 >350ms 停顿）"
+            text = getString(R.string.rate_sub)
             textSize = 13f
             setTextColor(Color.parseColor("#9A9AA8"))
         }
         statusCard.addView(tvRateSub)
 
         tvSegRate = TextView(this).apply {
-            text = "本句均速：--"
+            text = getString(R.string.seg_rate_empty)
             textSize = 14f
             fontFeatureSettings = "tnum"
             setTextColor(Color.parseColor("#C7C7D4"))
@@ -175,7 +175,7 @@ class MainActivity : Activity() {
         statusCard.addView(tvSegRate)
 
         tvVadState = TextView(this).apply {
-            text = "VAD 待机"
+            text = getString(R.string.vad_idle)
             textSize = 13f
             setTextColor(Color.parseColor("#7D7D8C"))
             setPadding(0, dp(10), 0, 0)
@@ -193,12 +193,12 @@ class MainActivity : Activity() {
             setPadding(dp(16), dp(14), dp(16), dp(14))
         }
         txCard.addView(TextView(this).apply {
-            text = "实时识别文本"
+            text = getString(R.string.tx_header)
             textSize = 13f
             setTextColor(Color.parseColor("#8D8D9E"))
         })
         tvTranscript = TextView(this).apply {
-            text = "点击下方「开始检测」后开口说话即可。"
+            text = getString(R.string.tx_hint)
             textSize = 15f
             setLineSpacing(dp(3).toFloat(), 1f)
             setTextColor(Color.parseColor("#E6E6EE"))
@@ -218,7 +218,7 @@ class MainActivity : Activity() {
             setPadding(dp(16), dp(14), dp(16), dp(14))
         }
         tvLimitLabel = TextView(this).apply {
-            text = "目标语速上限：$targetLimit 字/分"
+            text = getString(R.string.limit_fmt, targetLimit)
             textSize = 15f
             setTextColor(Color.WHITE)
             fontFeatureSettings = "tnum"
@@ -232,7 +232,7 @@ class MainActivity : Activity() {
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
                     targetLimit = MIN_LIMIT + p
-                    tvLimitLabel.text = "目标语速上限：$targetLimit 字/分"
+                    tvLimitLabel.text = getString(R.string.limit_fmt, targetLimit)
                     refreshPresetHighlight()
                 }
                 override fun onStartTrackingTouch(s: SeekBar?) {}
@@ -246,7 +246,11 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(0, dp(4), 0, dp(10))
         }
-        val presets = listOf(180 to "舒缓 180", 220 to "正常 220", 260 to "讲解 260")
+        val presets = listOf(
+            180 to getString(R.string.preset_calm),
+            220 to getString(R.string.preset_normal),
+            260 to getString(R.string.preset_explain)
+        )
         presetButtons = presets.mapIndexed { idx, (valLimit, label) ->
             val b = Button(this).apply {
                 text = label
@@ -256,7 +260,7 @@ class MainActivity : Activity() {
                 setOnClickListener {
                     targetLimit = valLimit
                     seekLimit.progress = valLimit - MIN_LIMIT
-                    tvLimitLabel.text = "目标语速上限：$targetLimit 字/分"
+                    tvLimitLabel.text = getString(R.string.limit_fmt, targetLimit)
                     refreshPresetHighlight()
                 }
             }
@@ -274,14 +278,14 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val cbVib = CheckBox(this).apply {
-            text = "超速震动提醒"
+            text = getString(R.string.opt_vibrate)
             textSize = 14f
             isChecked = vibrateEnabled
             setTextColor(Color.parseColor("#D6D6E2"))
             setOnCheckedChangeListener { _, checked -> vibrateEnabled = checked }
         }
         val cbBeep = CheckBox(this).apply {
-            text = "超速提示音"
+            text = getString(R.string.opt_beep)
             textSize = 14f
             isChecked = beepEnabled
             setTextColor(Color.parseColor("#D6D6E2"))
@@ -297,7 +301,7 @@ class MainActivity : Activity() {
 
         // Start / Stop Button
         btnToggle = Button(this).apply {
-            text = "加载模型中…"
+            text = getString(R.string.btn_loading)
             textSize = 17f
             isAllCaps = false
             isEnabled = false
@@ -369,18 +373,18 @@ class MainActivity : Activity() {
                 modelReady.set(true)
 
                 mainHandler.post {
-                    tvStateBadge.text = "就绪 · 100% 离线"
+                    tvStateBadge.text = getString(R.string.badge_ready)
                     tvStateBadge.setTextColor(Color.parseColor("#0EBC5F"))
                     tvStateBadge.background = roundBg(Color.parseColor("#15241C"), 999)
                     btnToggle.isEnabled = true
-                    btnToggle.text = "开始检测"
+                    btnToggle.text = getString(R.string.btn_start)
                     btnToggle.background = roundBg(Color.parseColor("#FFFFFF"), 999)
                 }
             } catch (t: Throwable) {
                 mainHandler.post {
-                    tvStateBadge.text = "模型加载失败"
+                    tvStateBadge.text = getString(R.string.badge_load_failed)
                     tvStateBadge.setTextColor(Color.parseColor("#FF6B66"))
-                    tvTranscript.text = "错误：${t.message ?: t.javaClass.simpleName}"
+                    tvTranscript.text = getString(R.string.err_fmt, t.message ?: t.javaClass.simpleName)
                 }
             }
         }.start()
@@ -400,7 +404,7 @@ class MainActivity : Activity() {
         if (requestCode == REQ_AUDIO && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             startListening()
         } else {
-            tvTranscript.text = "需要麦克风权限才能实时检测语速。"
+            tvTranscript.text = getString(R.string.tx_need_perm)
         }
     }
 
@@ -409,14 +413,14 @@ class MainActivity : Activity() {
         if (running.getAndSet(true)) return
         overTicks = 0
         alertActive = false
-        btnToggle.text = "停止检测"
+        btnToggle.text = getString(R.string.btn_stop)
         btnToggle.background = roundBg(Color.parseColor("#FF6B66"), 999)
         btnToggle.setTextColor(Color.WHITE)
-        tvStateBadge.text = "监听中…"
+        tvStateBadge.text = getString(R.string.badge_listening)
         tvStateBadge.setTextColor(Color.parseColor("#D8D8E6"))
         tvStateBadge.background = roundBg(Color.parseColor("#2A2A35"), 999)
-        tvSegRate.text = "本句均速：--"
-        tvTranscript.text = "等待说话…"
+        tvSegRate.text = getString(R.string.seg_rate_empty)
+        tvTranscript.text = getString(R.string.tx_waiting)
 
         workerThread = Thread {
             val minBuf = AudioRecord.getMinBufferSize(
@@ -560,20 +564,24 @@ class MainActivity : Activity() {
         alertActive = false
         try { workerThread?.join(500) } catch (_: Throwable) {}
         workerThread = null
-        btnToggle.text = "开始检测"
+        btnToggle.text = getString(R.string.btn_start)
         btnToggle.background = roundBg(Color.parseColor("#FFFFFF"), 999)
         btnToggle.setTextColor(Color.parseColor("#0F0F12"))
-        tvVadState.text = "已停止"
+        tvVadState.text = getString(R.string.vad_stopped)
         statusCard.background = roundBg(Color.parseColor("#18181F"), 28)
-        tvStateBadge.text = "就绪 · 100% 离线"
+        tvStateBadge.text = getString(R.string.badge_ready)
         tvStateBadge.setTextColor(Color.parseColor("#0EBC5F"))
         tvStateBadge.background = roundBg(Color.parseColor("#15241C"), 999)
     }
 
     private fun updateLiveUi(rateCpm: Int, segRateCpm: Int?, speaking: Boolean, activeSec: Double, snippet: String) {
         tvRate.text = rateCpm.toString()
-        tvSegRate.text = if (segRateCpm != null) "本句均速：$segRateCpm 字/分" else "本句均速：--"
-        tvVadState.text = if (speaking) "VAD 发声中 · 累计 ${"%.1f".format(activeSec)}s" else "VAD 静音跳过 · 累计 ${"%.1f".format(activeSec)}s"
+        tvSegRate.text = if (segRateCpm != null) getString(R.string.seg_rate_fmt, segRateCpm) else getString(R.string.seg_rate_empty)
+        tvVadState.text = if (speaking) {
+            getString(R.string.vad_speaking_fmt, activeSec)
+        } else {
+            getString(R.string.vad_silence_fmt, activeSec)
+        }
         if (snippet.isNotEmpty()) tvTranscript.text = snippet
 
         // Hysteresis + debounce: alert when R_inst > limit + 15 for 2 consecutive 180ms ticks; clear when <= limit
@@ -596,26 +604,26 @@ class MainActivity : Activity() {
         when {
             rateCpm == 0 -> {
                 statusCard.background = roundBg(Color.parseColor("#18181F"), 28)
-                tvStateBadge.text = if (speaking) "采样计算中…" else "等待开口"
+                tvStateBadge.text = if (speaking) getString(R.string.badge_sampling) else getString(R.string.badge_waiting)
                 tvStateBadge.setTextColor(Color.parseColor("#D8D8E6"))
                 tvStateBadge.background = roundBg(Color.parseColor("#2A2A35"), 999)
             }
             alertActive -> {
                 statusCard.background = roundBg(Color.parseColor("#2B1517"), 28)
-                tvStateBadge.text = "过快 · 建议放慢"
+                tvStateBadge.text = getString(R.string.badge_alert)
                 tvStateBadge.setTextColor(Color.parseColor("#FF6B66"))
                 tvStateBadge.background = roundBg(Color.parseColor("#421E21"), 999)
                 triggerAlert()
             }
             rateCpm > targetLimit -> {
                 statusCard.background = roundBg(Color.parseColor("#272013"), 28)
-                tvStateBadge.text = "偏快 · 注意换气"
+                tvStateBadge.text = getString(R.string.badge_fast)
                 tvStateBadge.setTextColor(Color.parseColor("#F5B841"))
                 tvStateBadge.background = roundBg(Color.parseColor("#3B301B"), 999)
             }
             else -> {
                 statusCard.background = roundBg(Color.parseColor("#13231A"), 28)
-                tvStateBadge.text = "节奏舒适"
+                tvStateBadge.text = getString(R.string.badge_comfort)
                 tvStateBadge.setTextColor(Color.parseColor("#0EBC5F"))
                 tvStateBadge.background = roundBg(Color.parseColor("#1B3626"), 999)
             }

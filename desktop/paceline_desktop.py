@@ -16,6 +16,7 @@ Licensed under the Apache License, Version 2.0.
 from __future__ import annotations
 
 import argparse
+import locale
 import math
 import os
 import platform
@@ -65,6 +66,183 @@ REQUIRED_FILES = [
     "tokens.txt",
 ]
 
+I18N: dict[str, dict[str, str]] = {
+    "en": {
+        "title": "PaceLine",
+        "init_prep": "Preparing offline models…",
+        "dl_vad": "First run: downloading Silero VAD (0.6 MB)…",
+        "dl_zh14m": "First run: downloading zh-14M int8 (~25 MB)…",
+        "dl_pct": "Downloading offline models… {pct}%",
+        "extracting": "Extracting offline models…",
+        "model_ready": "Models ready (cached)",
+        "ready": "Ready · local offline",
+        "rate_sub": "CPM (EMA τ=2.0s · drops >350ms pauses)",
+        "seg_fmt": "Phrase avg: {seg}  ·  {vad}",
+        "seg_unit": "{n} CPM",
+        "vad_spk": "Speaking",
+        "vad_sil": "Silence",
+        "tx_hint": "Click Start and begin speaking.",
+        "limit_fmt": "Limit: {v} CPM",
+        "preset_calm": "Calm 180",
+        "preset_normal": "Normal 220",
+        "preset_explain": "Present 260",
+        "opt_sound": "Sound alert",
+        "opt_top": "Always on top",
+        "btn_loading": "Loading…",
+        "btn_start": "Start",
+        "btn_stop": "Stop",
+        "stopped": "Stopped",
+        "listening": "Listening…",
+        "sampling": "Sampling…",
+        "waiting": "Waiting for speech",
+        "comfort": "Comfortable",
+        "fast": "Fast · breathe",
+        "alert": "Too fast · slow down",
+        "err_fmt": "Error: {err}",
+        "init_fail": "Init failed: {err}",
+        "cli_desc": "PaceLine offline real-time Chinese speaking-rate monitor",
+        "cli_started": "PaceLine CLI started. Press Ctrl+C to stop.",
+        "cli_line": "[{tag:5s}] {vad} EMA={r:3d} CPM | seg={seg:>3s} | {snippet}",
+    },
+    "zh": {
+        "title": "PaceLine · 语速尺",
+        "init_prep": "准备初始化离线模型…",
+        "dl_vad": "首次运行：下载 Silero VAD (0.6 MB)…",
+        "dl_zh14m": "首次运行：下载 zh-14M int8 模型包 (~25 MB)…",
+        "dl_pct": "下载离线模型中… {pct}%",
+        "extracting": "正在解压离线模型…",
+        "model_ready": "模型已就绪（本地缓存）",
+        "ready": "就绪 · 本地离线",
+        "rate_sub": "字/分（EMA τ=2.0s · 剔除 >350ms 停顿）",
+        "seg_fmt": "本句均速：{seg}  ·  {vad}",
+        "seg_unit": "{n} 字/分",
+        "vad_spk": "发声",
+        "vad_sil": "静音",
+        "tx_hint": "点击「开始」后开口说话即可。",
+        "limit_fmt": "上限: {v} 字/分",
+        "preset_calm": "舒缓 180",
+        "preset_normal": "正常 220",
+        "preset_explain": "讲解 260",
+        "opt_sound": "超速提示音",
+        "opt_top": "窗口置顶",
+        "btn_loading": "加载模型中…",
+        "btn_start": "开始检测",
+        "btn_stop": "停止检测",
+        "stopped": "已停止",
+        "listening": "监听中…",
+        "sampling": "采样计算中…",
+        "waiting": "等待开口",
+        "comfort": "节奏舒适",
+        "fast": "偏快 · 注意换气",
+        "alert": "过快 · 建议放慢",
+        "err_fmt": "错误: {err}",
+        "init_fail": "初始化失败: {err}",
+        "cli_desc": "PaceLine (语速尺) 跨端离线语速检测",
+        "cli_started": "PaceLine (语速尺) CLI 已启动，按 Ctrl+C 停止。",
+        "cli_line": "[{tag:5s}] {vad} EMA={r:3d} 字/分 | 本句={seg:>3s} | {snippet}",
+    },
+    "zh-Hant": {
+        "title": "PaceLine · 語速尺",
+        "init_prep": "準備初始化離線模型…",
+        "dl_vad": "首次執行：下載 Silero VAD (0.6 MB)…",
+        "dl_zh14m": "首次執行：下載 zh-14M int8 模型包 (~25 MB)…",
+        "dl_pct": "下載離線模型中… {pct}%",
+        "extracting": "正在解壓離線模型…",
+        "model_ready": "模型已就緒（本機快取）",
+        "ready": "就緒 · 本機離線",
+        "rate_sub": "字/分（EMA τ=2.0s · 排除 >350ms 停頓）",
+        "seg_fmt": "本句均速：{seg}  ·  {vad}",
+        "seg_unit": "{n} 字/分",
+        "vad_spk": "發聲",
+        "vad_sil": "靜音",
+        "tx_hint": "點擊「開始偵測」後開口說話即可。",
+        "limit_fmt": "上限: {v} 字/分",
+        "preset_calm": "舒緩 180",
+        "preset_normal": "正常 220",
+        "preset_explain": "講解 260",
+        "opt_sound": "超速提示音",
+        "opt_top": "視窗置頂",
+        "btn_loading": "載入模型中…",
+        "btn_start": "開始偵測",
+        "btn_stop": "停止偵測",
+        "stopped": "已停止",
+        "listening": "監聽中…",
+        "sampling": "取樣計算中…",
+        "waiting": "等待開口",
+        "comfort": "節奏舒適",
+        "fast": "偏快 · 注意換氣",
+        "alert": "過快 · 建議放慢",
+        "err_fmt": "錯誤: {err}",
+        "init_fail": "初始化失敗: {err}",
+        "cli_desc": "PaceLine (語速尺) 跨端離線語速偵測",
+        "cli_started": "PaceLine (語速尺) CLI 已啟動，按 Ctrl+C 停止。",
+        "cli_line": "[{tag:5s}] {vad} EMA={r:3d} 字/分 | 本句={seg:>3s} | {snippet}",
+    },
+    "ja": {
+        "title": "PaceLine · 語速尺",
+        "init_prep": "オフラインモデルを準備中…",
+        "dl_vad": "初回起動: Silero VAD をダウンロード中 (0.6 MB)…",
+        "dl_zh14m": "初回起動: zh-14M int8 をダウンロード中 (~25 MB)…",
+        "dl_pct": "モデルをダウンロード中… {pct}%",
+        "extracting": "モデルを展開中…",
+        "model_ready": "モデル準備完了（キャッシュ済）",
+        "ready": "準備完了 · オフライン",
+        "rate_sub": "字/分（EMA τ=2.0s · >350ms 無音除外）",
+        "seg_fmt": "文平均: {seg}  ·  {vad}",
+        "seg_unit": "{n} 字/分",
+        "vad_spk": "発話",
+        "vad_sil": "無音",
+        "tx_hint": "「開始」を押して話してください。",
+        "limit_fmt": "上限: {v} 字/分",
+        "preset_calm": "緩やか 180",
+        "preset_normal": "標準 220",
+        "preset_explain": "解説 260",
+        "opt_sound": "通知音",
+        "opt_top": "常に手前",
+        "btn_loading": "読込中…",
+        "btn_start": "開始",
+        "btn_stop": "停止",
+        "stopped": "停止",
+        "listening": "計測中…",
+        "sampling": "計算中…",
+        "waiting": "発話待機",
+        "comfort": "快適",
+        "fast": "やや速い",
+        "alert": "速すぎます",
+        "err_fmt": "エラー: {err}",
+        "init_fail": "初期化失敗: {err}",
+        "cli_desc": "PaceLine オフライン中国語話速モニター",
+        "cli_started": "PaceLine CLI を開始しました。Ctrl+C で終了します。",
+        "cli_line": "[{tag:5s}] {vad} EMA={r:3d} 字/分 | 文平均={seg:>3s} | {snippet}",
+    },
+}
+
+
+def detect_lang(override: str | None = None) -> str:
+    if override:
+        low = override.lower().replace("_", "-")
+        if low in ("zh-hant", "zh-tw", "zh-hk", "zh-mo"):
+            return "zh-Hant"
+        if low.startswith("zh"):
+            return "zh"
+        if low.startswith("ja"):
+            return "ja"
+        return "en"
+    raw = os.environ.get("LC_ALL") or os.environ.get("LANG") or ""
+    if not raw:
+        try:
+            raw = locale.getlocale()[0] or ""
+        except Exception:
+            raw = ""
+    low = raw.lower().replace("_", "-")
+    if any(k in low for k in ("zh-tw", "zh-hk", "zh-mo", "hant")):
+        return "zh-Hant"
+    if low.startswith("zh"):
+        return "zh"
+    if low.startswith("ja"):
+        return "ja"
+    return "en"
+
 
 def get_models_dir() -> Path:
     sys_name = platform.system()
@@ -80,35 +258,35 @@ def get_models_dir() -> Path:
     return base
 
 
-def ensure_models(on_status: Callable[[str], None]) -> Path:
+def ensure_models(on_status: Callable[[str], None], t: dict[str, str]) -> Path:
     mdir = get_models_dir()
     if all((mdir / f).is_file() for f in REQUIRED_FILES):
         return mdir
 
     vad_dst = mdir / VAD_FILENAME
     if not vad_dst.is_file():
-        on_status("首次运行：下载 Silero VAD (0.6 MB)…")
+        on_status(t["dl_vad"])
         urllib.request.urlretrieve(f"{RELEASE_BASE}/{VAD_FILENAME}", str(vad_dst))
 
     if not all((mdir / f).is_file() for f in REQUIRED_FILES):
-        on_status("首次运行：下载 zh-14M int8 模型包 (~25 MB)…")
+        on_status(t["dl_zh14m"])
         with tempfile.TemporaryDirectory() as td:
             arc_path = Path(td) / ZH14M_ARCHIVE
 
             def _hook(count, block_size, total_size):
                 if total_size > 0 and count % 64 == 0:
                     pct = min(100, int(count * block_size * 100 / total_size))
-                    on_status(f"下载离线模型中… {pct}%")
+                    on_status(t["dl_pct"].format(pct=pct))
 
             urllib.request.urlretrieve(f"{RELEASE_BASE}/{ZH14M_ARCHIVE}", str(arc_path), _hook)
-            on_status("正在解压离线模型…")
+            on_status(t["extracting"])
             with tarfile.open(arc_path, "r:bz2") as tf:
                 tf.extractall(td)
             src = Path(td) / ZH14M_FOLDER
             for f in REQUIRED_FILES[1:]:
                 shutil.copy2(src / f, mdir / f)
 
-    on_status("模型已就绪（本地缓存）")
+    on_status(t["model_ready"])
     return mdir
 
 
@@ -311,8 +489,8 @@ class PaceLineEngine:
             self.running = False
 
 
-def run_cli(limit: int, no_sound: bool) -> None:
-    models_dir = ensure_models(lambda msg: print(msg, flush=True))
+def run_cli(limit: int, no_sound: bool, t: dict[str, str]) -> None:
+    models_dir = ensure_models(lambda msg: print(msg, flush=True), t)
 
     def _on_update(st: dict) -> None:
         if "error" in st:
@@ -321,16 +499,13 @@ def run_cli(limit: int, no_sound: bool) -> None:
         tag = "ALERT" if st["alert"] else ("WARN" if st["r_inst"] > st["limit"] else "OK")
         seg = f"{st['r_seg']}" if st["r_seg"] is not None else "--"
         vad = "SPK" if st["speaking"] else "SIL"
-        print(
-            f"[{tag:5s}] {vad} EMA={st['r_inst']:3d} 字/分 | 本句={seg:>3s} | {st['snippet']}",
-            flush=True,
-        )
+        print(t["cli_line"].format(tag=tag, vad=vad, r=st["r_inst"], seg=seg, snippet=st["snippet"]), flush=True)
 
     engine = PaceLineEngine(models_dir, _on_update)
     engine.target_limit = limit
     engine.sound_enabled = not no_sound
     engine.start()
-    print("PaceLine (语速尺) CLI 已启动，按 Ctrl+C 停止。")
+    print(t["cli_started"])
     try:
         while engine.running:
             time.sleep(0.2)
@@ -340,20 +515,20 @@ def run_cli(limit: int, no_sound: bool) -> None:
         engine.stop()
 
 
-def run_gui() -> None:
+def run_gui(t: dict[str, str]) -> None:
     import tkinter as tk
 
     root = tk.Tk()
-    root.title("PaceLine · 语速尺")
+    root.title(t["title"])
     root.geometry("330x310")
     root.configure(bg="#0F0F12")
     root.attributes("-topmost", True)
     root.resizable(False, False)
 
-    state_var = tk.StringVar(value="准备初始化离线模型…")
+    state_var = tk.StringVar(value=t["init_prep"])
     rate_var = tk.StringVar(value="0")
-    seg_var = tk.StringVar(value="本句均速：-- 字/分")
-    tx_var = tk.StringVar(value="点击「开始」后开口说话即可。")
+    seg_var = tk.StringVar(value=t["seg_fmt"].format(seg="--", vad=t["vad_sil"]))
+    tx_var = tk.StringVar(value=t["tx_hint"])
     limit_var = tk.IntVar(value=DEFAULT_LIMIT)
     sound_var = tk.BooleanVar(value=True)
     top_var = tk.BooleanVar(value=True)
@@ -365,7 +540,7 @@ def run_gui() -> None:
     badge.pack()
     lbl_rate = tk.Label(card, textvariable=rate_var, bg="#18181F", fg="#FFFFFF", font=("Helvetica", 40, "bold"))
     lbl_rate.pack(pady=(2, 0))
-    tk.Label(card, text="字/分（EMA τ=2.0s · 剔除 >350ms 停顿）", bg="#18181F", fg="#9A9AA8", font=("PingFang SC", 9)).pack()
+    tk.Label(card, text=t["rate_sub"], bg="#18181F", fg="#9A9AA8", font=("PingFang SC", 9)).pack()
     tk.Label(card, textvariable=seg_var, bg="#18181F", fg="#C4C4D4", font=("PingFang SC", 10)).pack(pady=(4, 0))
 
     tx_lbl = tk.Label(root, textvariable=tx_var, bg="#18181F", fg="#E6E6EE", font=("PingFang SC", 10), wraplength=290, justify="left", anchor="nw", height=2, padx=10, pady=6)
@@ -378,60 +553,60 @@ def run_gui() -> None:
 
     def _on_limit_change(_val=None):
         v = limit_var.get()
-        lbl_lim.config(text=f"上限: {v} 字/分")
+        lbl_lim.config(text=t["limit_fmt"].format(v=v))
         if engine_holder[0]:
             engine_holder[0].target_limit = v
 
-    lbl_lim = tk.Label(ctrl, text=f"上限: {DEFAULT_LIMIT} 字/分", bg="#0F0F12", fg="#FFFFFF", font=("PingFang SC", 10))
+    lbl_lim = tk.Label(ctrl, text=t["limit_fmt"].format(v=DEFAULT_LIMIT), bg="#0F0F12", fg="#FFFFFF", font=("PingFang SC", 10))
     lbl_lim.pack(anchor="w")
     scale = tk.Scale(ctrl, from_=MIN_LIMIT, to=MAX_LIMIT, orient="horizontal", variable=limit_var, showvalue=False, bg="#0F0F12", fg="#FFFFFF", highlightthickness=0, troughcolor="#2A2A35", command=_on_limit_change)
     scale.pack(fill="x")
 
     presets = tk.Frame(ctrl, bg="#0F0F12")
     presets.pack(fill="x", pady=(2, 6))
-    for label, val in [("舒缓 180", 180), ("正常 220", 220), ("讲解 260", 260)]:
+    for label, val in [(t["preset_calm"], 180), (t["preset_normal"], 220), (t["preset_explain"], 260)]:
         tk.Button(presets, text=label, command=lambda v=val: (limit_var.set(v), _on_limit_change()), bg="#252530", fg="#E6E6EE", relief="flat", font=("PingFang SC", 9)).pack(side="left", expand=True, fill="x", padx=2)
 
     opts = tk.Frame(ctrl, bg="#0F0F12")
     opts.pack(fill="x", pady=(0, 6))
-    tk.Checkbutton(opts, text="超速提示音", variable=sound_var, bg="#0F0F12", fg="#D6D6E2", selectcolor="#252530", activebackground="#0F0F12", command=lambda: setattr(engine_holder[0], "sound_enabled", sound_var.get()) if engine_holder[0] else None).pack(side="left")
-    tk.Checkbutton(opts, text="窗口置顶", variable=top_var, bg="#0F0F12", fg="#D6D6E2", selectcolor="#252530", activebackground="#0F0F12", command=lambda: root.attributes("-topmost", top_var.get())).pack(side="right")
+    tk.Checkbutton(opts, text=t["opt_sound"], variable=sound_var, bg="#0F0F12", fg="#D6D6E2", selectcolor="#252530", activebackground="#0F0F12", command=lambda: setattr(engine_holder[0], "sound_enabled", sound_var.get()) if engine_holder[0] else None).pack(side="left")
+    tk.Checkbutton(opts, text=t["opt_top"], variable=top_var, bg="#0F0F12", fg="#D6D6E2", selectcolor="#252530", activebackground="#0F0F12", command=lambda: root.attributes("-topmost", top_var.get())).pack(side="right")
 
-    btn = tk.Button(root, text="加载模型中…", state="disabled", bg="#4F525C", fg="#0F0F12", relief="flat", font=("PingFang SC", 11, "bold"), height=1)
+    btn = tk.Button(root, text=t["btn_loading"], state="disabled", bg="#4F525C", fg="#0F0F12", relief="flat", font=("PingFang SC", 11, "bold"), height=1)
     btn.pack(fill="x", padx=12, pady=(0, 10))
 
     def _apply_ui(st: dict):
         if "error" in st:
-            state_var.set(f"错误: {st['error'][:24]}")
+            state_var.set(t["err_fmt"].format(err=str(st["error"])[:24]))
             badge.config(bg="#421E21", fg="#FF6B66")
             return
         r = st["r_inst"]
         lim = st["limit"]
         rate_var.set(str(r))
-        seg_txt = f"{st['r_seg']} 字/分" if st["r_seg"] is not None else "-- 字/分"
-        seg_var.set(f"本句均速：{seg_txt}  ·  {'发声' if st['speaking'] else '静音'}")
+        seg_txt = t["seg_unit"].format(n=st["r_seg"]) if st["r_seg"] is not None else "--"
+        seg_var.set(t["seg_fmt"].format(seg=seg_txt, vad=t["vad_spk"] if st["speaking"] else t["vad_sil"]))
         if st["snippet"]:
             tx_var.set(st["snippet"])
         if r == 0:
             card.config(bg="#18181F")
             lbl_rate.config(bg="#18181F", fg="#FFFFFF")
             badge.config(bg="#2A2A35", fg="#D8D8E6")
-            state_var.set("采样计算中…" if st["speaking"] else "等待开口")
+            state_var.set(t["sampling"] if st["speaking"] else t["waiting"])
         elif st["alert"]:
             card.config(bg="#2B1517")
             lbl_rate.config(bg="#2B1517", fg="#FF6B66")
             badge.config(bg="#421E21", fg="#FF6B66")
-            state_var.set("过快 · 建议放慢")
+            state_var.set(t["alert"])
         elif r > lim:
             card.config(bg="#272013")
             lbl_rate.config(bg="#272013", fg="#F5B841")
             badge.config(bg="#3B301B", fg="#F5B841")
-            state_var.set("偏快 · 注意换气")
+            state_var.set(t["fast"])
         else:
             card.config(bg="#13231A")
             lbl_rate.config(bg="#13231A", fg="#0EBC5F")
             badge.config(bg="#1B3626", fg="#0EBC5F")
-            state_var.set("节奏舒适")
+            state_var.set(t["comfort"])
 
     def _toggle():
         eng = engine_holder[0]
@@ -439,31 +614,31 @@ def run_gui() -> None:
             return
         if eng.running:
             eng.stop()
-            btn.config(text="开始检测", bg="#FFFFFF", fg="#0F0F12")
-            state_var.set("已停止")
+            btn.config(text=t["btn_start"], bg="#FFFFFF", fg="#0F0F12")
+            state_var.set(t["stopped"])
         else:
             eng.target_limit = limit_var.get()
             eng.sound_enabled = sound_var.get()
             eng.start()
-            btn.config(text="停止检测", bg="#FF6B66", fg="#FFFFFF")
-            state_var.set("监听中…")
+            btn.config(text=t["btn_stop"], bg="#FF6B66", fg="#FFFFFF")
+            state_var.set(t["listening"])
 
     btn.config(command=_toggle)
 
     def _init_bg():
         try:
-            mdir = ensure_models(lambda msg: root.after(0, state_var.set, msg))
+            mdir = ensure_models(lambda msg: root.after(0, state_var.set, msg), t)
             eng = PaceLineEngine(mdir, lambda st: root.after(0, _apply_ui, st))
             engine_holder[0] = eng
 
             def _ready():
-                state_var.set("就绪 · 本地离线")
+                state_var.set(t["ready"])
                 badge.config(bg="#15241C", fg="#0EBC5F")
-                btn.config(state="normal", text="开始检测", bg="#FFFFFF", fg="#0F0F12")
+                btn.config(state="normal", text=t["btn_start"], bg="#FFFFFF", fg="#0F0F12")
 
             root.after(0, _ready)
         except Exception as exc:
-            root.after(0, state_var.set, f"初始化失败: {exc}")
+            root.after(0, state_var.set, t["init_fail"].format(err=exc))
 
     threading.Thread(target=_init_bg, daemon=True).start()
 
@@ -477,15 +652,21 @@ def run_gui() -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="PaceLine (语速尺) 跨端离线语速检测")
-    parser.add_argument("--cli", action="store_true", help="终端模式运行")
-    parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="目标语速上限（字/分）")
-    parser.add_argument("--no-sound", action="store_true", help="关闭超速提示音")
+    pre = argparse.ArgumentParser(add_help=False)
+    pre.add_argument("--lang", choices=["en", "zh", "zh-Hant", "ja"], default=None)
+    pre_args, _ = pre.parse_known_args()
+    t = I18N[detect_lang(pre_args.lang)]
+
+    parser = argparse.ArgumentParser(description=t["cli_desc"])
+    parser.add_argument("--cli", action="store_true", help="Run in terminal mode")
+    parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="Target CPM limit")
+    parser.add_argument("--no-sound", action="store_true", help="Disable alert chime")
+    parser.add_argument("--lang", choices=["en", "zh", "zh-Hant", "ja"], default=None, help="UI language")
     args = parser.parse_args()
     if args.cli:
-        run_cli(args.limit, args.no_sound)
+        run_cli(args.limit, args.no_sound, t)
     else:
-        run_gui()
+        run_gui(t)
 
 
 if __name__ == "__main__":

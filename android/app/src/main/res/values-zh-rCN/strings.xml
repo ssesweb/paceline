@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PaceLine · 语速尺</string>
+    <string name="header_title">PaceLine · 语速尺</string>
+    <string name="header_subtitle">离线 · Silero VAD + zh-14M int8</string>
+    <string name="badge_loading">正在加载离线模型…</string>
+    <string name="badge_ready">就绪 · 100% 离线</string>
+    <string name="badge_load_failed">模型加载失败</string>
+    <string name="badge_listening">监听中…</string>
+    <string name="badge_sampling">采样计算中…</string>
+    <string name="badge_waiting">等待开口</string>
+    <string name="badge_comfort">节奏舒适</string>
+    <string name="badge_fast">偏快 · 注意换气</string>
+    <string name="badge_alert">过快 · 建议放慢</string>
+    <string name="rate_sub">字 / 分（EMA τ=2.0s · 剔除 &gt;350ms 停顿）</string>
+    <string name="seg_rate_empty">本句均速：--</string>
+    <string name="seg_rate_fmt">本句均速：%1$d 字/分</string>
+    <string name="vad_idle">VAD 待机</string>
+    <string name="vad_stopped">已停止</string>
+    <string name="vad_speaking_fmt">VAD 发声中 · 累计 %1$.1fs</string>
+    <string name="vad_silence_fmt">VAD 静音跳过 · 累计 %1$.1fs</string>
+    <string name="tx_header">实时识别文本</string>
+    <string name="tx_hint">点击下方「开始检测」后开口说话即可。</string>
+    <string name="tx_waiting">等待说话…</string>
+    <string name="tx_need_perm">需要麦克风权限才能实时检测语速。</string>
+    <string name="limit_fmt">目标语速上限：%1$d 字/分</string>
+    <string name="preset_calm">舒缓 180</string>
+    <string name="preset_normal">正常 220</string>
+    <string name="preset_explain">讲解 260</string>
+    <string name="opt_vibrate">超速震动提醒</string>
+    <string name="opt_beep">超速提示音</string>
+    <string name="btn_loading">加载模型中…</string>
+    <string name="btn_start">开始检测</string>
+    <string name="btn_stop">停止检测</string>
+    <string name="err_fmt">错误：%1$s</string>
+</resources>

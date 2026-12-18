@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PaceLine</string>
+    <string name="header_title">PaceLine · 語速尺</string>
+    <string name="header_subtitle">オフライン · Silero VAD + zh-14M int8</string>
+    <string name="badge_loading">オフラインモデル読込中…</string>
+    <string name="badge_ready">準備完了 · 完全オフライン</string>
+    <string name="badge_load_failed">モデル読込失敗</string>
+    <string name="badge_listening">計測中…</string>
+    <string name="badge_sampling">計算中…</string>
+    <string name="badge_waiting">発話待機中</string>
+    <string name="badge_comfort">快適なペース</string>
+    <string name="badge_fast">やや速い · 一呼吸</string>
+    <string name="badge_alert">速すぎます · 減速を</string>
+    <string name="rate_sub">字 / 分（EMA τ=2.0s · &gt;350ms 無音除外）</string>
+    <string name="seg_rate_empty">文平均: --</string>
+    <string name="seg_rate_fmt">文平均: %1$d 字/分</string>
+    <string name="vad_idle">VAD 待機</string>
+    <string name="vad_stopped">停止</string>
+    <string name="vad_speaking_fmt">VAD 発話中 · 累計 %1$.1fs</string>
+    <string name="vad_silence_fmt">VAD 無音スキップ · 累計 %1$.1fs</string>
+    <string name="tx_header">認識テキスト</string>
+    <string name="tx_hint">下の「開始」を押して話してください。</string>
+    <string name="tx_waiting">発話を待っています…</string>
+    <string name="tx_need_perm">マイク権限が必要です。</string>
+    <string name="limit_fmt">目標上限: %1$d 字/分</string>
+    <string name="preset_calm">緩やか 180</string>
+    <string name="preset_normal">標準 220</string>
+    <string name="preset_explain">解説 260</string>
+    <string name="opt_vibrate">振動アラート</string>
+    <string name="opt_beep">通知音アラート</string>
+    <string name="btn_loading">モデル読込中…</string>
+    <string name="btn_start">開始</string>
+    <string name="btn_stop">停止</string>
+    <string name="err_fmt">エラー: %1$s</string>
+</resources>

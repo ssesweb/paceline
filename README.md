@@ -1,10 +1,10 @@
 <div align="center">
 
 <a href="https://github.com/ssesweb/paceline">
-  <img src="assets/icon.png" width="84" height="84" alt="PaceLine (语速尺)" />
+  <img src="assets/icon.png" width="84" height="84" alt="PaceLine" />
 </a>
 
-<h1>PaceLine (语速尺)</h1>
+<h1>PaceLine</h1>
 
 <p><strong>Lightweight, offline, real-time Chinese speaking-rate meter for macOS, Windows, and Android.</strong></p>
 
@@ -14,16 +14,20 @@
   <img src="https://img.shields.io/badge/Platforms-macOS%20%7C%20Windows%20%7C%20Android-lightgrey.svg" alt="Platforms" />
 </p>
 
+<p>
+  <strong>English</strong> · <a href="docs/README_ZH.md">简体中文</a> · <a href="docs/README_ZH_HANT.md">繁體中文</a> · <a href="docs/README_JA.md">日本語</a>
+</p>
+
 </div>
 
-Pipeline: `16 kHz PCM` → `Silero VAD` (drops pauses `> 350 ms`) → `sherpa-onnx streaming-zipformer-zh-14M int8` → **active-speech EMA smoothing + phrase mean readout**.
+Pipeline: `16 kHz PCM` -> `Silero VAD` (drops pauses `> 350 ms`) -> `sherpa-onnx streaming-zipformer-zh-14M int8` -> **active-speech EMA smoothing + phrase mean readout**.
 
 ## Features
 
 - **100% offline, zero upload**: all audio capture, VAD, and streaming ASR run locally on-device.
-- **Minimal footprint**: desktop builds do not bundle model weights and fetch ~25 MB of quantized ONNX models into the OS user cache on first launch; Android bundles models inside the APK for immediate offline use.
-- **Empirically calibrated smoothing**: active-speech time-decayed EMA (`τ = 2.0 s`, `W_min = 1.0 s`) with hysteresis (`limit + 15 字/分` for `2` consecutive `180 ms` ticks = `360 ms`, immediate clear at `≤ limit`, `2.5 s` cooldown) reduces false alarms while cutting burst catch latency vs. a 4.5 s rolling window.
-- **Live accuracy verification**: displays recognized Chinese text alongside speaking rate, plus three quick target presets (`180` / `220` / `260 字/分`).
+- **Minimal footprint**: desktop builds fetch ~25 MB of quantized ONNX models into the OS user cache on first launch; Android bundles models inside the APK for immediate offline use.
+- **Empirically calibrated smoothing**: active-speech time-decayed EMA (`τ = 2.0 s`, `W_min = 1.0 s`) with hysteresis (`limit + 15 CPM` for `2` consecutive `180 ms` ticks = `360 ms`, clear at `<= limit`, `2.5 s` cooldown). See [docs/algorithm.md](docs/algorithm.md) and [docs/benchmarks.md](docs/benchmarks.md).
+- **Multi-language UI**: built-in English, Simplified Chinese, Traditional Chinese, and Japanese (`--lang en|zh|zh-Hant|ja` on desktop; automatic system locale on Android) with zero extra dependencies.
 
 ## Quick Start
 
@@ -32,7 +36,7 @@ Download the latest build artifact from [GitHub Actions](https://github.com/sses
 ### macOS (primary, `arm64`)
 
 1. Unzip `paceline-macos-arm64.zip`.
-2. If Gatekeeper flags the unsigned app, clear the quarantine attribute:
+2. If Gatekeeper flags the unsigned app, clear quarantine:
 
 ```bash
 xattr -dr com.apple.quarantine paceline.app
@@ -40,59 +44,67 @@ xattr -dr com.apple.quarantine paceline.app
 
 3. Open `paceline.app` and grant Microphone access. First launch downloads ~25 MB of models to the user cache.
 
-Run from source (GUI or terminal):
+Run from source:
 
 ```bash
 cd desktop
 pip install -r requirements.txt
-python3 paceline_desktop.py        # always-on-top mini HUD
-python3 paceline_desktop.py --cli  # terminal mode
+python3 paceline_desktop.py              # always-on-top mini HUD
+python3 paceline_desktop.py --cli --lang en
 ```
 
 ### Windows (`x64`)
 
-Unzip `paceline-windows-x64.zip` and launch `paceline.exe`. First launch caches the offline models automatically.
+Unzip `paceline-windows-x64.zip` and launch `paceline.exe`.
 
 ### Android (`arm64-v8a`)
 
-Install `paceline-zh14m-debug.apk` (models bundled, works offline immediately after install) and allow Microphone permission.
+Install `paceline-zh14m-debug.apk` (models bundled, works offline immediately) and grant Microphone permission.
 
 ## Algorithm & Benchmarks
 
-### Model Selection (6 real 16 kHz clips, 219.8 s, single-thread CPU)
+Summary from real 16 kHz Mandarin speech benchmarks (full tables in [docs/benchmarks.md](docs/benchmarks.md)):
 
-| Approach | Disk Size | Avg RTF | ZH MAPE | EN MAPE |
-| --- | ---: | ---: | ---: | ---: |
-| DSP syllable nuclei | 0.0 MB | 0.0014 | 9.0% | 9.7% (syllables) |
-| **VAD + zh-14M int8** | **24.8 MB** | **0.0215** | **4.1%** | N/A |
-| VAD + bilingual Zipformer int8 | 189.7 MB | 0.0911 | 30.7% | 47.1% (words) |
-| VAD + SenseVoiceSmall int8 | 229.1 MB | 0.0721 | reference | reference |
+| Metric | Rolling 4.5 s (baseline) | EMA `τ = 2.0 s` (`Δ = 15, deb = 2`) |
+| --- | ---: | ---: |
+| Model size (`zh-14M int8`) | 24.8 MB | **24.8 MB** |
+| Burst catch rate (`limit = 250`) | 71.4% | **78.6%** |
+| Burst catch latency | 2.14 s | **1.62 s** |
+| False alarms | 0 | **0** |
 
-### Smoothing Parameter Sweep (`limit = 250 字/分`, 6 Mandarin dialogue/debate clips, 279.8 s)
+Auxiliary readout `R_seg` resets after `>= 350 ms` of silence, displays only when `chars >= 4` and `active >= 1.0 s`, and never triggers alerts.
 
-| Algorithm | Burst Catch | Catch Latency | Bleed | False Alarms |
-| --- | ---: | ---: | ---: | ---: |
-| Rolling 4.5 s (baseline, `Δ = 20, deb = 2`) | 71.4% | 2.14 s | 73.2 字/分 | 0 |
-| EMA `τ = 1.5 s` (`Δ = 20, deb = 2`) | 78.6% | 1.74 s | 80.3 字/分 | 1 |
-| **EMA `τ = 2.0 s` (`W_min = 1.0 s, Δ = 15, deb = 2`)** | **78.6%** | **1.62 s** | **75.6 字/分** | **0** |
-| Segment mean `R_seg` (auxiliary display) | 35.7% | 0.28 s | 54.9 字/分 | 0 |
-
-Auxiliary readout `R_seg` resets after `≥ 350 ms` of silence, displays only when `chars ≥ 4` and `active ≥ 1.0 s`, and never triggers alerts.
-
-## Build from Source & Project Layout
+## Project Layout
 
 ```text
 paceline/
-├── desktop/                    # Python + sherpa-onnx + sounddevice + tkinter
+├── desktop/                     # Python + sherpa-onnx + sounddevice + tkinter
 │   ├── requirements.txt
 │   └── paceline_desktop.py
-├── android/                    # Native Kotlin Android app (arm64-v8a)
-│   └── app/src/main/java/top/quietphoenix/yusuchi/MainActivity.kt
-├── assets/                     # App icons (icon.png, icon.ico)
-├── .github/workflows/build.yml # CI builds for macOS, Windows, and Android
+├── android/                     # Native Kotlin Android app (arm64-v8a)
+│   └── app/src/main/
+│       ├── java/top/quietphoenix/yusuchi/MainActivity.kt
+│       └── res/values{,-zh-rCN,-zh-rTW,-ja}/strings.xml
+├── docs/                        # Docs & localized READMEs
+│   ├── algorithm.md
+│   ├── benchmarks.md
+│   ├── roadmap.md
+│   ├── README_ZH.md
+│   ├── README_ZH_HANT.md
+│   └── README_JA.md
+├── references/                  # Upstream models & comparative notes
+│   └── README.md
+├── assets/                      # App icons (icon.png, icon.ico)
+├── tmp/                         # Local scratch folder (git-ignored)
+│   └── .gitkeep
+├── .github/workflows/build.yml  # CI builds for macOS, Windows, Android
 ├── LICENSE
 └── NOTICE
 ```
+
+See [docs/roadmap.md](docs/roadmap.md) for planned platforms (including HarmonyOS Core Speech Kit evaluation) and [references/README.md](references/README.md) for upstream credits.
+
+## Build from Source
 
 - **Desktop**: `cd desktop && pip install -r requirements.txt && python3 paceline_desktop.py`
 - **Android**: download `sherpa-onnx-2.0.4.aar` into `android/app/libs/` and `silero_vad.onnx` + `streaming-zipformer-zh-14M` int8 files into `android/app/src/main/assets/models/`, then run `gradle assembleDebug` inside `android/`.
