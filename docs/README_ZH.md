@@ -12,7 +12,7 @@
 
 <p>
   <a href="https://github.com/ssesweb/paceline/actions/workflows/build.yml"><img src="https://github.com/ssesweb/paceline/actions/workflows/build.yml/badge.svg" alt="Build" /></a>
-  <a href="https://github.com/ssesweb/paceline/actions/workflows/build.yml"><img src="https://img.shields.io/badge/Version-0.2.0-dfb053?labelColor=151412" alt="Version 0.2.0" /></a>
+  <a href="https://github.com/ssesweb/paceline/releases/latest"><img src="https://img.shields.io/badge/Version-0.2.0-dfb053?labelColor=151412" alt="Version 0.2.0" /></a>
   <img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Android-151412?labelColor=dfb053" alt="Platform" />
   <a href="../LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-dfb053?labelColor=151412" alt="Apache-2.0 License" /></a>
 </p>
@@ -27,13 +27,13 @@
 
 ## 下载
 
-> **构建与产物**：[GitHub Actions](https://github.com/ssesweb/paceline/actions/workflows/build.yml) · **后续规划**：[roadmap.md](roadmap.md)
+> **发布页**：[GitHub Releases](https://github.com/ssesweb/paceline/releases/latest) · **构建**：[Actions](https://github.com/ssesweb/paceline/actions/workflows/build.yml) · **规划**：[roadmap.md](roadmap.md)
 
-| 平台 | 安装形态 | 产物名称 |
-| :--- | :--- | :--- |
-| **macOS** | 桌面应用包（Apple Silicon `arm64`） | `paceline-macos-arm64`（`paceline.app`） |
-| **Windows x64** | 便携单文件可执行程序 | `paceline-windows-x64`（`paceline.exe`） |
-| **Android** | 离线 Debug APK（`arm64-v8a`，内置模型） | `paceline-android-arm64`（`paceline-zh14m-debug.apk`） |
+| 平台 | 直链下载 |
+| :--- | :--- |
+| **macOS** (`arm64`) | [paceline-macos-arm64.zip](https://github.com/ssesweb/paceline/releases/latest/download/paceline-macos-arm64.zip) |
+| **Windows** (`x64`) | [paceline-windows-x64.zip](https://github.com/ssesweb/paceline/releases/latest/download/paceline-windows-x64.zip) |
+| **Android** (`arm64-v8a`) | [paceline-zh14m-debug.apk](https://github.com/ssesweb/paceline/releases/latest/download/paceline-zh14m-debug.apk) |
 
 <br>
 
