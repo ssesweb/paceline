@@ -1084,8 +1084,7 @@ class MainActivity : Activity() {
             setPadding(dp(20), dp(8), dp(20), dp(16))
         }
         val cbVib = CheckBox(this).apply {
-            text = "${s.optVib}
-${s.optVibSub}"
+            text = "${s.optVib}\n${s.optVibSub}"
             textSize = 15f
             isChecked = settings.vibrateEnabled
             setTextColor(colText)
@@ -1098,8 +1097,7 @@ ${s.optVibSub}"
         wrap.addView(cbVib)
         addHairline(wrap)
         val cbBeep = CheckBox(this).apply {
-            text = "${s.optSnd}
-${s.optSndSub}"
+            text = "${s.optSnd}\n${s.optSndSub}"
             textSize = 15f
             isChecked = settings.beepEnabled
             setTextColor(colText)
