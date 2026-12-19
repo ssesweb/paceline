@@ -12,7 +12,7 @@
 
 <p>
   <a href="https://github.com/ssesweb/paceline/actions/workflows/build.yml"><img src="https://github.com/ssesweb/paceline/actions/workflows/build.yml/badge.svg" alt="Build" /></a>
-  <a href="https://github.com/ssesweb/paceline/releases/latest"><img src="https://img.shields.io/badge/Version-0.2.0-dfb053?labelColor=151412" alt="Version 0.2.0" /></a>
+  <a href="https://github.com/ssesweb/paceline/releases/latest"><img src="https://img.shields.io/badge/Version-0.4.0-dfb053?labelColor=151412" alt="Version 0.4.0" /></a>
   <img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Android-151412?labelColor=dfb053" alt="Platform" />
   <a href="../LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-dfb053?labelColor=151412" alt="Apache-2.0 License" /></a>
 </p>
@@ -31,16 +31,16 @@
 
 | プラットフォーム | ダウンロード |
 | :--- | :--- |
-| **macOS** (`arm64`) | [paceline-macos-arm64.zip](https://github.com/ssesweb/paceline/releases/latest/download/paceline-macos-arm64.zip) |
-| **Windows** (`x64`) | [paceline-windows-x64.zip](https://github.com/ssesweb/paceline/releases/latest/download/paceline-windows-x64.zip) |
+| **macOS** (`arm64`) | [paceline-macos-arm64.dmg](https://github.com/ssesweb/paceline/releases/latest/download/paceline-macos-arm64.dmg) |
+| **Windows** (`x64`) | [paceline-windows-x64-setup.exe](https://github.com/ssesweb/paceline/releases/latest/download/paceline-windows-x64-setup.exe) · [paceline-windows-x64.msi](https://github.com/ssesweb/paceline/releases/latest/download/paceline-windows-x64.msi) |
 | **Android** (`arm64-v8a`) | [paceline-android-arm64.apk](https://github.com/ssesweb/paceline/releases/latest/download/paceline-android-arm64.apk) |
 
 <br>
 
 ## クイックスタート
 
-- **macOS（`arm64`）**：`paceline-macos-arm64.zip` を展開。未署名警告が出る場合は `xattr -dr com.apple.quarantine paceline.app` を実行して起動し、マイク権限を許可してください。
-- **Windows（`x64`）**：`paceline-windows-x64.zip` を展開し `paceline.exe` を起動します。
+- **macOS（`arm64`）**：`paceline-macos-arm64.dmg` を開き、`PaceLine.app` を「アプリケーション」へドラッグします。未署名警告が出る場合は `xattr -dr com.apple.quarantine /Applications/PaceLine.app` を実行して起動し、マイク権限を許可してください（初回起動時に約 25 MB のモデルを自動取得）。
+- **Windows（`x64`）**：`paceline-windows-x64-setup.exe`（または `paceline-windows-x64.msi`）を実行してインストール後に起動します（初回起動時に約 25 MB のモデルを自動取得）。
 - **Android（`arm64-v8a`）**：`paceline-android-arm64.apk`（モデル分離署名版、初回起動時に約 25 MB のモデルを取得）をインストールし、マイク権限を許可してください。
 
 ソースから実行（初回起動時に約 25 MB の量子化モデルをキャッシュ。UI はシステム言語 `en` / `zh` / `zh-Hant` / `ja` に自動追従）：

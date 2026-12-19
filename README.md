@@ -12,7 +12,7 @@
 
 <p>
   <a href="https://github.com/ssesweb/paceline/actions/workflows/build.yml"><img src="https://github.com/ssesweb/paceline/actions/workflows/build.yml/badge.svg" alt="Build" /></a>
-  <a href="https://github.com/ssesweb/paceline/releases/latest"><img src="https://img.shields.io/badge/Version-0.2.0-dfb053?labelColor=151412" alt="Version 0.2.0" /></a>
+  <a href="https://github.com/ssesweb/paceline/releases/latest"><img src="https://img.shields.io/badge/Version-0.4.0-dfb053?labelColor=151412" alt="Version 0.4.0" /></a>
   <img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Android-151412?labelColor=dfb053" alt="Platform" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-dfb053?labelColor=151412" alt="Apache-2.0 License" /></a>
 </p>
@@ -31,16 +31,16 @@
 
 | Platform | Download |
 | :--- | :--- |
-| **macOS** (`arm64`) | [paceline-macos-arm64.zip](https://github.com/ssesweb/paceline/releases/latest/download/paceline-macos-arm64.zip) |
-| **Windows** (`x64`) | [paceline-windows-x64.zip](https://github.com/ssesweb/paceline/releases/latest/download/paceline-windows-x64.zip) |
+| **macOS** (`arm64`) | [paceline-macos-arm64.dmg](https://github.com/ssesweb/paceline/releases/latest/download/paceline-macos-arm64.dmg) |
+| **Windows** (`x64`) | [paceline-windows-x64-setup.exe](https://github.com/ssesweb/paceline/releases/latest/download/paceline-windows-x64-setup.exe) · [paceline-windows-x64.msi](https://github.com/ssesweb/paceline/releases/latest/download/paceline-windows-x64.msi) |
 | **Android** (`arm64-v8a`) | [paceline-android-arm64.apk](https://github.com/ssesweb/paceline/releases/latest/download/paceline-android-arm64.apk) |
 
 <br>
 
 ## Quick Start
 
-- **macOS (`arm64`)**: unzip `paceline-macos-arm64.zip`. If Gatekeeper flags the unsigned app, run `xattr -dr com.apple.quarantine paceline.app`, then open `paceline.app` and allow Microphone access.
-- **Windows (`x64`)**: unzip `paceline-windows-x64.zip` and launch `paceline.exe`.
+- **macOS (`arm64`)**: open `paceline-macos-arm64.dmg` and drag `PaceLine.app` to `Applications`. If Gatekeeper flags the unsigned app, run `xattr -dr com.apple.quarantine /Applications/PaceLine.app`, then launch and allow Microphone access (first run auto-downloads ~25 MB offline models).
+- **Windows (`x64`)**: run `paceline-windows-x64-setup.exe` (or `paceline-windows-x64.msi`) to install and launch PaceLine (first run auto-downloads ~25 MB offline models).
 - **Android (`arm64-v8a`)**: install `paceline-android-arm64.apk` (thin signed APK; first run downloads ~25 MB offline models via direct/mirror CDN) and grant Microphone permission.
 
 Run desktop from source (first run caches ~25 MB of quantized ONNX models; UI auto-follows system locale `en` / `zh` / `zh-Hant` / `ja`):

@@ -2,7 +2,7 @@ name: Build PaceLine (Android / macOS / Windows)
 
 on:
   push:
-    branches: [main, feat/tauri-desktop]
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 
@@ -89,20 +89,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build Tauri v2 macOS app
+      - name: Build Tauri v2 macOS DMG
         working-directory: desktop-tauri
         run: |
           export PATH="$HOME/.cargo/bin:/opt/homebrew/bin:$PATH"
-          npx --yes @tauri-apps/cli@2 build --bundles app
-          APP_DIR="src-tauri/target/release/bundle/macos"
-          ls -lh "$APP_DIR"
-          (cd "$APP_DIR" && rm -f "$GITHUB_WORKSPACE/paceline-macos-arm64.zip" && zip -q -r "$GITHUB_WORKSPACE/paceline-macos-arm64.zip" "PaceLine.app")
-          ls -lh "$GITHUB_WORKSPACE/paceline-macos-arm64.zip"
+          npx --yes @tauri-apps/cli@2 build --bundles dmg
+          DMG_FILE="$(ls src-tauri/target/release/bundle/dmg/*.dmg | head -n 1)"
+          cp "$DMG_FILE" "$GITHUB_WORKSPACE/paceline-macos-arm64.dmg"
+          ls -lh "$GITHUB_WORKSPACE/paceline-macos-arm64.dmg"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: paceline-macos-arm64
-          path: paceline-macos-arm64.zip
+          name: paceline-macos-arm64-dmg
+          path: paceline-macos-arm64.dmg
 
   windows:
     runs-on: windows-latest
@@ -111,18 +110,25 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
 
-      - name: Build Tauri v2 Windows exe
+      - name: Build Tauri v2 Windows MSI & NSIS EXE
         working-directory: desktop-tauri
         run: |
-          npx --yes @tauri-apps/cli@2 build --no-bundle
-          ls src-tauri\target\release\paceline.exe
-          Compress-Archive -Path src-tauri\target\release\paceline.exe -DestinationPath ..\paceline-windows-x64.zip -Force
-          ls ..\paceline-windows-x64.zip
+          npx --yes @tauri-apps/cli@2 build --bundles msi,nsis
+          $msi = Get-ChildItem "src-tauri\target\release\bundle\msi\*.msi" | Select-Object -First 1
+          $exe = Get-ChildItem "src-tauri\target\release\bundle\nsis\*-setup.exe" | Select-Object -First 1
+          Copy-Item $msi.FullName "..\paceline-windows-x64.msi" -Force
+          Copy-Item $exe.FullName "..\paceline-windows-x64-setup.exe" -Force
+          Get-Item "..\paceline-windows-x64.msi", "..\paceline-windows-x64-setup.exe" | Select-Object Name, Length
 
       - uses: actions/upload-artifact@v4
         with:
-          name: paceline-windows-x64
-          path: paceline-windows-x64.zip
+          name: paceline-windows-x64-msi
+          path: paceline-windows-x64.msi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paceline-windows-x64-exe
+          path: paceline-windows-x64-setup.exe
 
   release:
     needs: [android, macos, windows]
