@@ -12,7 +12,7 @@
 
 <p>
   <a href="https://github.com/ssesweb/paceline/actions/workflows/build.yml"><img src="https://github.com/ssesweb/paceline/actions/workflows/build.yml/badge.svg" alt="Build" /></a>
-  <a href="https://github.com/ssesweb/paceline/releases/latest"><img src="https://img.shields.io/badge/Version-0.2.0-dfb053?labelColor=151412" alt="Version 0.2.0" /></a>
+  <a href="https://github.com/ssesweb/paceline/releases/latest"><img src="https://img.shields.io/badge/Version-0.4.0-dfb053?labelColor=151412" alt="Version 0.4.0" /></a>
   <img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Windows%20%7C%20Android-151412?labelColor=dfb053" alt="Platform" />
   <a href="../LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-dfb053?labelColor=151412" alt="Apache-2.0 License" /></a>
 </p>
@@ -31,16 +31,16 @@
 
 | 平台 | 直链下载 |
 | :--- | :--- |
-| **macOS** (`arm64`) | [paceline-macos-arm64.zip](https://github.com/ssesweb/paceline/releases/latest/download/paceline-macos-arm64.zip) |
-| **Windows** (`x64`) | [paceline-windows-x64.zip](https://github.com/ssesweb/paceline/releases/latest/download/paceline-windows-x64.zip) |
+| **macOS** (`arm64`) | [paceline-macos-arm64.dmg](https://github.com/ssesweb/paceline/releases/latest/download/paceline-macos-arm64.dmg) |
+| **Windows** (`x64`) | [paceline-windows-x64-setup.exe](https://github.com/ssesweb/paceline/releases/latest/download/paceline-windows-x64-setup.exe) · [paceline-windows-x64.msi](https://github.com/ssesweb/paceline/releases/latest/download/paceline-windows-x64.msi) |
 | **Android** (`arm64-v8a`) | [paceline-android-arm64.apk](https://github.com/ssesweb/paceline/releases/latest/download/paceline-android-arm64.apk) |
 
 <br>
 
 ## 快速开始
 
-- **macOS（`arm64`）**：解压 `paceline-macos-arm64.zip`。如提示未签名应用，执行 `xattr -dr com.apple.quarantine paceline.app` 后打开并允许麦克风权限。
-- **Windows（`x64`）**：解压 `paceline-windows-x64.zip` 并运行 `paceline.exe`。
+- **macOS（`arm64`）**：打开 `paceline-macos-arm64.dmg`，将 `PaceLine.app` 拖入「应用程序」。如提示未签名应用，执行 `xattr -dr com.apple.quarantine /Applications/PaceLine.app` 后启动并允许麦克风权限（首次启动自动下载约 25 MB 离线模型）。
+- **Windows（`x64`）**：运行 `paceline-windows-x64-setup.exe`（或 `paceline-windows-x64.msi`）安装后启动（首次启动自动下载约 25 MB 离线模型）。
 - **Android（`arm64-v8a`）**：安装 `paceline-android-arm64.apk`（壳模分离签名版，首次启动通过直连/镜像自动下载约 25 MB 离线模型）并授权麦克风权限。
 
 桌面端源码运行（首次启动自动缓存约 25 MB 量化模型；界面自动匹配系统语言 `en` / `zh` / `zh-Hant` / `ja`）：

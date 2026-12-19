@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>PaceLine</title>
+<style>
+  :root {
+    --bg: #0F0F12;
+    --surface: #18181F;
+    --elevated: #252530;
+    --stroke: #2A2A35;
+    --divider: #1F1F28;
+    --nav-bg: #131319;
+    --text: #FFFFFF;
+    --muted: #9A9AA8;
+    --dim: #7D7D8C;
+    --green: #0EBC5F;
+    --green-bg: #13231A;
+    --green-badge: #1B3626;
+    --amber: #F5B841;
+    --amber-bg: #272013;
+    --amber-badge: #3B301B;
+    --red: #FF6B66;
+    --red-bg: #2B1517;
+    --red-badge: #421E21;
+    --blue: #5B9BF0;
+    --blue-bg: #131E2D;
+    --blue-badge: #1A2B42;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans", "Microsoft YaHei", sans-serif; font-size: 14px; overflow: hidden; }
+  .shell { display: flex; flex-direction: column; height: 100vh; }
+  .content { flex: 1; overflow-y: auto; padding: 26px 20px 20px; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .tnum { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+
+  .header-title { font-size: 22px; font-weight: 500; }
+  .header-sub { font-size: 12px; color: var(--muted); margin-top: 2px; margin-bottom: 20px; }
+
+  .card { background: var(--surface); border-radius: 20px; padding: 14px 16px; margin-bottom: 12px; }
+  .live-card { background: var(--surface); border-radius: 28px; padding: 26px 20px 22px; text-align: center; margin-bottom: 14px; transition: background 140ms ease; }
+  .live-card.state-comfort { background: var(--green-bg); }
+  .live-card.state-fast { background: var(--amber-bg); }
+  .live-card.state-alert { background: var(--red-bg); }
+  .live-card.state-slow { background: var(--blue-bg); }
+
+  .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 96px; padding: 5px 14px; border-radius: 999px; font-size: 13px; background: var(--stroke); color: #D8D8E6; }
+  .badge.ready, .badge.comfort { background: var(--green-badge); color: var(--green); }
+  .badge.fast, .badge.need-model { background: var(--amber-badge); color: var(--amber); }
+  .badge.alert, .badge.error { background: var(--red-badge); color: var(--red); }
+  .badge.slow { background: var(--blue-badge); color: var(--blue); }
+
+  .rate { font-size: 72px; font-weight: 400; line-height: 1.02; min-width: 160px; margin-top: 16px; margin-bottom: 4px; color: var(--text); }
+  .rate-sub { font-size: 12px; color: var(--muted); }
+
+  .zone-wrap { margin: 20px 0 6px; position: relative; height: 18px; display: flex; align-items: center; }
+  .zone-track { width: 100%; height: 6px; border-radius: 999px; background: var(--stroke); position: relative; }
+  .zone-fill { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: #1D4E34; }
+  .zone-dot { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; transform: translate(-50%, -50%); background: var(--green); display: none; }
+  .zone-label { font-size: 12px; color: var(--dim); }
+
+  .meta-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; font-size: 13px; }
+  .meta-item { min-width: 112px; text-align: center; color: #C7C7D4; }
+  .meta-item.dim { color: var(--dim); }
+  .meta-sep { width: 1px; height: 14px; background: var(--stroke); }
+
+  .tx-text { font-size: 14px; line-height: 1.45; color: #D8D8E6; height: 42px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .progress { width: 100%; height: 6px; border-radius: 999px; background: var(--stroke); margin-top: 8px; overflow: hidden; display: none; }
+  .progress-bar { height: 100%; width: 0%; background: var(--green); transition: width 120ms linear; }
+
+  .btn-primary { width: 100%; height: 50px; border: none; border-radius: 999px; font-size: 16px; font-weight: 500; background: var(--text); color: var(--bg); cursor: pointer; margin-top: 6px; }
+  .btn-primary:disabled { background: #4F525C; cursor: default; }
+  .btn-primary.stop { background: var(--red); color: var(--text); }
+  .btn-sm { border: none; border-radius: 999px; padding: 6px 14px; font-size: 12px; font-weight: 500; cursor: pointer; background: var(--elevated); color: #D8D8E6; }
+  .btn-sm.active, .btn-sm.white { background: var(--text); color: var(--bg); }
+  .btn-sm.green { background: var(--green); color: var(--bg); width: 100%; height: 38px; margin-top: 10px; }
+
+  .stats-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .metric-card { background: var(--surface); border-radius: 20px; padding: 14px 16px; }
+  .metric-val { font-size: 28px; font-weight: 400; color: var(--text); }
+  .metric-lbl { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .strip { background: var(--surface); border-radius: 16px; padding: 12px 16px; font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+  .sec-title { font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+  .sess-row { background: var(--surface); border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; }
+  .sess-top { display: flex; justify-content: space-between; font-size: 13px; }
+  .sess-sub { font-size: 12px; color: var(--dim); margin-top: 4px; }
+  .empty { font-size: 13px; color: var(--dim); padding: 6px 2px; }
+
+  .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .row-title { font-size: 15px; color: var(--text); }
+  .row-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .upd-status { font-size: 13px; color: var(--muted); margin-top: 8px; display: none; }
+  .upd-notes { font-size: 12px; color: var(--dim); margin-top: 6px; white-space: pre-wrap; display: none; }
+
+  .slider-lbl { font-size: 13px; color: #D8D8E6; margin-bottom: 4px; }
+  .slider-lbl.blue { color: var(--blue); }
+  input[type="range"] { width: 100%; accent-color: #FFFFFF; margin: 4px 0 8px; }
+  .pill-row { display: flex; gap: 8px; margin-bottom: 12px; }
+  .pill-row .btn-sm { flex: 1; height: 34px; }
+  .check-row { display: flex; align-items: center; gap: 8px; margin: 6px 0 8px; font-size: 14px; color: #D6D6E2; cursor: pointer; }
+  .check-row input { width: 16px; height: 16px; accent-color: #FFFFFF; }
+  .footer { text-align: center; font-size: 12px; color: var(--dim); margin-top: 14px; }
+  .footer a { color: var(--muted); text-decoration: none; cursor: pointer; }
+
+  .nav-bar { display: flex; background: var(--nav-bg); border-top: 1px solid var(--divider); padding: 6px 8px 12px; gap: 6px; }
+  .nav-btn { flex: 1; border: none; background: transparent; color: var(--muted); font-size: 14px; padding: 10px 8px; border-radius: 14px; cursor: pointer; }
+  .nav-btn.active { background: var(--elevated); color: var(--text); font-weight: 600; }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; align-items: center; justify-content: center; padding: 20px; }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--stroke); border-radius: 20px; padding: 18px; max-width: 340px; width: 100%; }
+  .modal h3 { font-size: 16px; font-weight: 500; margin-bottom: 10px; }
+  .modal p { font-size: 13px; color: #D8D8E6; line-height: 1.55; white-space: pre-line; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="content">
+    <!-- STATS TAB -->
+    <div id="tab-stats" class="tab">
+      <div class="stats-head">
+        <div class="header-title" id="t-stats-title"></div>
+        <button class="btn-sm" id="btn-clear-stats"></button>
+      </div>
+      <div class="grid2">
+        <div class="metric-card"><div class="metric-val tnum" id="s-sessions">0</div><div class="metric-lbl" id="t-s-sessions"></div></div>
+        <div class="metric-card"><div class="metric-val tnum" id="s-avg">--</div><div class="metric-lbl" id="t-s-avg"></div></div>
+        <div class="metric-card"><div class="metric-val tnum" id="s-peak">--</div><div class="metric-lbl" id="t-s-peak"></div></div>
+        <div class="metric-card"><div class="metric-val tnum" id="s-zone">--</div><div class="metric-lbl" id="t-s-zone"></div></div>
+      </div>
+      <div class="strip tnum" id="s-alerts"></div>
+      <div class="sec-title" id="t-s-recent"></div>
+      <div id="s-list"></div>
+    </div>
+
+    <!-- LIVE TAB (default) -->
+    <div id="tab-live" class="tab active">
+      <div class="header-title">PaceLine</div>
+      <div class="header-sub" id="t-header-sub"></div>
+
+      <div class="live-card" id="live-card">
+        <div class="badge" id="badge"></div>
+        <div class="rate tnum" id="rate">0</div>
+        <div class="rate-sub" id="t-rate-sub"></div>
+
+        <div class="zone-wrap">
+          <div class="zone-track">
+            <div class="zone-fill" id="zone-fill"></div>
+            <div class="zone-dot" id="zone-dot"></div>
+          </div>
+        </div>
+        <div class="zone-label tnum" id="zone-label"></div>
+
+        <div class="meta-row">
+          <div class="meta-item tnum" id="seg-rate"></div>
+          <div class="meta-sep"></div>
+          <div class="meta-item dim tnum" id="vad-state"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tx-text" id="tx-text"></div>
+        <div class="progress" id="model-prog-wrap"><div class="progress-bar" id="model-prog-bar"></div></div>
+      </div>
+
+      <button class="btn-primary" id="btn-toggle"></button>
+    </div>
+
+    <!-- ME TAB -->
+    <div id="tab-me" class="tab">
+      <div class="header-title">PaceLine</div>
+      <div class="header-sub tnum" id="me-version"></div>
+
+      <div class="card">
+        <div class="row-between">
+          <div class="row-title" id="t-upd-title"></div>
+          <button class="btn-sm white" id="btn-check-upd"></button>
+        </div>
+        <div class="upd-status" id="upd-status"></div>
+        <div class="upd-notes" id="upd-notes"></div>
+        <button class="btn-sm green" id="btn-open-rel" style="display:none;"></button>
+      </div>
+
+      <div class="card row-between" id="btn-guide" style="cursor:pointer;">
+        <div class="row-title" id="t-guide-title"></div>
+        <div class="row-sub" id="t-guide-open"></div>
+      </div>
+
+      <div class="card row-between">
+        <div>
+          <div class="row-title" id="t-model-title"></div>
+          <div class="row-sub tnum" id="me-model-status"></div>
+        </div>
+        <button class="btn-sm" id="btn-redownload"></button>
+      </div>
+
+      <div class="card">
+        <div class="row-title" style="margin-bottom:10px;" id="t-cfg-title"></div>
+        <div class="slider-lbl tnum" id="lbl-fast"></div>
+        <input type="range" id="seek-fast" min="120" max="340" value="220" />
+        <div class="pill-row">
+          <button class="btn-sm" data-preset="180">180</button>
+          <button class="btn-sm" data-preset="220">220</button>
+          <button class="btn-sm" data-preset="260">260</button>
+        </div>
+
+        <label class="check-row"><input type="checkbox" id="chk-slow" /><span id="t-slow-toggle"></span></label>
+        <div id="slow-wrap" style="display:none;">
+          <div class="slider-lbl blue tnum" id="lbl-slow"></div>
+          <input type="range" id="seek-slow" min="80" max="240" value="160" />
+        </div>
+
+        <label class="check-row"><input type="checkbox" id="chk-sound" /><span id="t-opt-sound"></span></label>
+
+        <div class="row-sub" style="margin:6px 0;" id="t-mirror-lbl"></div>
+        <div class="pill-row" style="margin-bottom:0;">
+          <button class="btn-sm" data-mirror="auto" id="m-auto"></button>
+          <button class="btn-sm" data-mirror="direct" id="m-direct"></button>
+          <button class="btn-sm" data-mirror="mirror" id="m-mirror"></button>
+        </div>
+      </div>
+
+      <div class="footer">
+        <div>Apache-2.0 · © 2026 Tong Li (QuietPhoenix)</div>
+        <div style="margin-top:4px;"><a id="lnk-repo">github.com/ssesweb/paceline</a></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-bar">
+    <button class="nav-btn" data-tab="stats" id="nav-stats"></button>
+    <button class="nav-btn active" data-tab="live" id="nav-live"></button>
+    <button class="nav-btn" data-tab="me" id="nav-me"></button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="guide-modal">
+  <div class="modal">
+    <h3 id="t-guide-modal-title"></h3>
+    <p id="t-guide-body"></p>
+    <button class="btn-sm white" style="width:100%;height:36px;" id="btn-close-guide">OK</button>
+  </div>
+</div>
+
+<script>
+const I18N = {
+  en: {
+    sub: "Offline · Silero VAD + zh-14M int8",
+    tabStats: "Stats", tabLive: "Live", tabMe: "Me",
+    rateSub: "CPM · EMA τ=2.0s",
+    needModel: "Model required", ready: "Ready", waiting: "Waiting", sampling: "Sampling…",
+    slow: "Too slow", comfort: "In zone", fast: "Fast", alert: "Too fast", error: "Error",
+    segEmpty: "Phrase: --", segFmt: (n) => `Phrase: ${n} CPM`,
+    vadIdle: "Idle", vadStop: "Stopped", vadSpk: (s) => `Speaking · ${s.toFixed(1)}s`, vadSil: (s) => `Pause · ${s.toFixed(1)}s`,
+    zoneFmt: (lo, hi) => `${lo}–${hi} CPM`, zoneMax: (hi) => `≤ ${hi} CPM`,
+    txHint: "Click Start to monitor pace.",
+    btnStart: "Start", btnStop: "Stop", btnDlModel: "Download model (~25 MB)", btnRetry: "Retry download", btnLoading: "Loading…",
+    dlFmt: (p, r) => `Downloading model… ${p}% (${r})`, extracting: "Preparing model…",
+    statsTitle: "Stats", clear: "Clear", sSessions: "Sessions", sAvg: "Avg pace", sPeak: "Peak pace", sZone: "In zone",
+    sAlerts: (f, s, t) => `Fast ${f} · Slow ${s} · ${Math.round(t)}s active`,
+    sRecent: "Recent sessions", sEmpty: "No sessions recorded yet.",
+    rowTop: (a, p, z) => `${a} avg · ${p} peak · ${z}% zone`,
+    rowSub: (t, f, s) => `${Math.round(t)}s · Fast ${f} · Slow ${s}`,
+    updTitle: "Updates", updCheck: "Check for updates", updChecking: "Checking…",
+    updLatest: (tag, r) => `Up to date (${tag}) · ${r}`,
+    updAvail: (tag, r) => `New version ${tag} · ${r}`,
+    updOpen: "Open release page",
+    updFail: (e) => `Check failed: ${e}`,
+    guideTitle: "Usage guide", guideOpen: "View",
+    guideBody: "1. Active-speech EMA (τ=2.0s) skips pauses >350ms so natural breathing does not distort pace.\n\n2. Fast alert triggers after 360ms above limit + 15 CPM; clears at or below limit.\n\n3. Optional slow-pace cue only evaluates during continuous speech ≥1.2s with a 2.5s debounce.\n\n4. All audio and ASR run 100% locally via Silero VAD + streaming-zipformer-zh-14M.",
+    modelTitle: "Offline model", modelMissing: "Not downloaded (~25 MB)", modelReady: (m) => `Cached · ${m.toFixed(1)} MB`, modelRedl: "Redownload",
+    cfgTitle: "Pace settings", fastFmt: (v) => `Fast limit: ${v} CPM`, slowToggle: "Slow-pace cue (optional)", slowFmt: (v) => `Slow limit: ${v} CPM`,
+    optSound: "Sound alert", mirrorLbl: "Download route", mAuto: "Auto", mDirect: "Direct", mMirror: "Mirror",
+  },
+  zh: {
+    sub: "离线 · Silero VAD + zh-14M int8",
+    tabStats: "统计", tabLive: "测速", tabMe: "我",
+    rateSub: "字/分 · EMA τ=2.0s",
+    needModel: "需下载模型", ready: "就绪", waiting: "等待开口", sampling: "采样中…",
+    slow: "偏慢", comfort: "节奏舒适", fast: "偏快", alert: "过快", error: "错误",
+    segEmpty: "本句：--", segFmt: (n) => `本句：${n} 字/分`,
+    vadIdle: "待机", vadStop: "已停止", vadSpk: (s) => `发声 · ${s.toFixed(1)}s`, vadSil: (s) => `停顿 · ${s.toFixed(1)}s`,
+    zoneFmt: (lo, hi) => `${lo}–${hi} 字/分`, zoneMax: (hi) => `≤ ${hi} 字/分`,
+    txHint: "点击开始检测语速。",
+    btnStart: "开始", btnStop: "停止", btnDlModel: "下载离线模型（~25 MB）", btnRetry: "重试下载", btnLoading: "加载中…",
+    dlFmt: (p, r) => `下载模型中… ${p}%（${r}）`, extracting: "解压准备中…",
+    statsTitle: "统计", clear: "清空", sSessions: "会话数", sAvg: "平均语速", sPeak: "峰值语速", sZone: "目标区间",
+    sAlerts: (f, s, t) => `过快 ${f} · 过慢 ${s} · 有效 ${Math.round(t)}s`,
+    sRecent: "最近记录", sEmpty: "暂无记录",
+    rowTop: (a, p, z) => `均 ${a} · 峰 ${p} · 区间 ${z}%`,
+    rowSub: (t, f, s) => `${Math.round(t)}s · 过快 ${f} · 过慢 ${s}`,
+    updTitle: "检查更新", updCheck: "检查更新", updChecking: "检查中…",
+    updLatest: (tag, r) => `已是最新版本 (${tag}) · ${r}`,
+    updAvail: (tag, r) => `发现新版本 ${tag} · ${r}`,
+    updOpen: "打开下载页",
+    updFail: (e) => `检查失败：${e}`,
+    guideTitle: "使用说明", guideOpen: "查看",
+    guideBody: "1. 采用有效发声 EMA（τ=2.0s），自动剔除 >350ms 停顿，正常换气不拉低语速。\n\n2. 过快提醒：连续 360ms 超过上限 +15 字/分触发，回落至上限内解除。\n\n3. 过慢提示（可选）：仅在连续发声 ≥1.2s 时评估，持续偏慢 2.5s 后柔和提示，停顿不误报。\n\n4. 语音与识别 100% 本地离线运行（Silero VAD + zh-14M int8）。",
+    modelTitle: "离线模型", modelMissing: "未下载（~25 MB）", modelReady: (m) => `已缓存 · ${m.toFixed(1)} MB`, modelRedl: "重新下载",
+    cfgTitle: "语速设置", fastFmt: (v) => `快限：${v} 字/分`, slowToggle: "慢速提醒（可选）", slowFmt: (v) => `慢限：${v} 字/分`,
+    optSound: "提示音", mirrorLbl: "下载线路", mAuto: "自动", mDirect: "直连", mMirror: "镜像",
+  },
+  "zh-Hant": {
+    sub: "離線 · Silero VAD + zh-14M int8",
+    tabStats: "統計", tabLive: "測速", tabMe: "我",
+    rateSub: "字/分 · EMA τ=2.0s",
+    needModel: "需下載模型", ready: "就緒", waiting: "等待開口", sampling: "取樣中…",
+    slow: "偏慢", comfort: "節奏舒適", fast: "偏快", alert: "過快", error: "錯誤",
+    segEmpty: "本句：--", segFmt: (n) => `本句：${n} 字/分`,
+    vadIdle: "待機", vadStop: "已停止", vadSpk: (s) => `發聲 · ${s.toFixed(1)}s`, vadSil: (s) => `停頓 · ${s.toFixed(1)}s`,
+    zoneFmt: (lo, hi) => `${lo}–${hi} 字/分`, zoneMax: (hi) => `≤ ${hi} 字/分`,
+    txHint: "點擊開始偵測語速。",
+    btnStart: "開始", btnStop: "停止", btnDlModel: "下載離線模型（~25 MB）", btnRetry: "重試下載", btnLoading: "載入中…",
+    dlFmt: (p, r) => `下載模型中… ${p}%（${r}）`, extracting: "解壓準備中…",
+    statsTitle: "統計", clear: "清空", sSessions: "會話數", sAvg: "平均語速", sPeak: "峰值語速", sZone: "目標區間",
+    sAlerts: (f, s, t) => `過快 ${f} · 過慢 ${s} · 有效 ${Math.round(t)}s`,
+    sRecent: "最近紀錄", sEmpty: "尚無紀錄",
+    rowTop: (a, p, z) => `均 ${a} · 峰 ${p} · 區間 ${z}%`,
+    rowSub: (t, f, s) => `${Math.round(t)}s · 過快 ${f} · 過慢 ${s}`,
+    updTitle: "檢查更新", updCheck: "檢查更新", updChecking: "檢查中…",
+    updLatest: (tag, r) => `已是最新版本 (${tag}) · ${r}`,
+    updAvail: (tag, r) => `發現新版本 ${tag} · ${r}`,
+    updOpen: "開啟下載頁",
+    updFail: (e) => `檢查失敗：${e}`,
+    guideTitle: "使用說明", guideOpen: "查看",
+    guideBody: "1. 採用有效發聲 EMA（τ=2.0s），自動排除 >350ms 停頓。\n\n2. 過快提醒：連續 360ms 超過上限 +15 字/分觸發，回落至上限內解除。\n\n3. 過慢提示（可選）：僅於連續發聲 ≥1.2s 時評估，持續偏慢 2.5s 後柔和提示。\n\n4. 語音與辨識 100% 本機離線執行。",
+    modelTitle: "離線模型", modelMissing: "尚未下載（~25 MB）", modelReady: (m) => `已快取 · ${m.toFixed(1)} MB`, modelRedl: "重新下載",
+    cfgTitle: "語速設定", fastFmt: (v) => `快限：${v} 字/分`, slowToggle: "慢速提醒（可選）", slowFmt: (v) => `慢限：${v} 字/分`,
+    optSound: "提示音", mirrorLbl: "下載線路", mAuto: "自動", mDirect: "直連", mMirror: "鏡像",
+  },
+  ja: {
+    sub: "オフライン · Silero VAD + zh-14M int8",
+    tabStats: "統計", tabLive: "計測", tabMe: "設定",
+    rateSub: "字/分 · EMA τ=2.0s",
+    needModel: "モデル未取得", ready: "準備完了", waiting: "待機中", sampling: "計算中…",
+    slow: "やや遅い", comfort: "快適", fast: "やや速い", alert: "速すぎます", error: "エラー",
+    segEmpty: "文平均：--", segFmt: (n) => `文平均：${n} 字/分`,
+    vadIdle: "待機", vadStop: "停止", vadSpk: (s) => `発話 · ${s.toFixed(1)}s`, vadSil: (s) => `無音 · ${s.toFixed(1)}s`,
+    zoneFmt: (lo, hi) => `${lo}–${hi} 字/分`, zoneMax: (hi) => `≤ ${hi} 字/分`,
+    txHint: "「開始」を押して話してください。",
+    btnStart: "開始", btnStop: "停止", btnDlModel: "モデルを取得 (~25 MB)", btnRetry: "再試行", btnLoading: "読込中…",
+    dlFmt: (p, r) => `取得中… ${p}% (${r})`, extracting: "展開中…",
+    statsTitle: "統計", clear: "消去", sSessions: "回数", sAvg: "平均", sPeak: "最大", sZone: "適正率",
+    sAlerts: (f, s, t) => `速い ${f} · 遅い ${s} · ${Math.round(t)}s`,
+    sRecent: "履歴", sEmpty: "履歴はありません",
+    rowTop: (a, p, z) => `平均 ${a} · 最大 ${p} · 適正 ${z}%`,
+    rowSub: (t, f, s) => `${Math.round(t)}s · 速い ${f} · 遅い ${s}`,
+    updTitle: "アップデート", updCheck: "更新を確認", updChecking: "確認中…",
+    updLatest: (tag, r) => `最新です (${tag}) · ${r}`,
+    updAvail: (tag, r) => `新バージョン ${tag} · ${r}`,
+    updOpen: "リリースを開く",
+    updFail: (e) => `確認失敗：${e}`,
+    guideTitle: "使い方", guideOpen: "表示",
+    guideBody: "1. 発話区間 EMA（τ=2.0s）は 350ms 以上の無音を除外します。\n\n2. 速すぎ通知は上限 +15 字/分を 360ms 継続で発動します。\n\n3. 遅すぎ通知（任意）は連続発話 1.2s 以上かつ 2.5s 継続時のみ控えめに通知します。\n\n4. 処理はすべて端末内オフラインで動作します。",
+    modelTitle: "オフラインモデル", modelMissing: "未取得 (~25 MB)", modelReady: (m) => `保存済 · ${m.toFixed(1)} MB`, modelRedl: "再取得",
+    cfgTitle: "話速設定", fastFmt: (v) => `上限：${v} 字/分`, slowToggle: "低速通知（任意）", slowFmt: (v) => `下限：${v} 字/分`,
+    optSound: "通知音", mirrorLbl: "取得経路", mAuto: "自動", mDirect: "直接", mMirror: "ミラー",
+  },
+};
+
+function detectLang() {
+  const raw = (navigator.language || "en").toLowerCase();
+  if (raw.includes("zh-tw") || raw.includes("zh-hk") || raw.includes("zh-hant")) return "zh-Hant";
+  if (raw.startsWith("zh")) return "zh";
+  if (raw.startsWith("ja")) return "ja";
+  return "en";
+}
+const T = I18N[detectLang()];
+const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
+
+const $ = (id) => document.getElementById(id);
+let settings = { fast_limit: 220, slow_enabled: false, slow_limit: 160, sound_enabled: true, mirror_mode: "auto" };
+let modelReady = false;
+let running = false;
+let lastReleaseUrl = "";
+
+function applyStrings() {
+  $("nav-stats").textContent = T.tabStats;
+  $("nav-live").textContent = T.tabLive;
+  $("nav-me").textContent = T.tabMe;
+  $("t-header-sub").textContent = T.sub;
+  $("t-rate-sub").textContent = T.rateSub;
+  $("seg-rate").textContent = T.segEmpty;
+  $("vad-state").textContent = T.vadIdle;
+  $("tx-text").textContent = T.txHint;
+  $("t-stats-title").textContent = T.statsTitle;
+  $("btn-clear-stats").textContent = T.clear;
+  $("t-s-sessions").textContent = T.sSessions;
+  $("t-s-avg").textContent = T.sAvg;
+  $("t-s-peak").textContent = T.sPeak;
+  $("t-s-zone").textContent = T.sZone;
+  $("t-s-recent").textContent = T.sRecent;
+  $("t-upd-title").textContent = T.updTitle;
+  $("btn-check-upd").textContent = T.updCheck;
+  $("btn-open-rel").textContent = T.updOpen;
+  $("t-guide-title").textContent = T.guideTitle;
+  $("t-guide-open").textContent = T.guideOpen;
+  $("t-guide-modal-title").textContent = T.guideTitle;
+  $("t-guide-body").textContent = T.guideBody;
+  $("t-model-title").textContent = T.modelTitle;
+  $("btn-redownload").textContent = T.modelRedl;
+  $("t-cfg-title").textContent = T.cfgTitle;
+  $("t-slow-toggle").textContent = T.slowToggle;
+  $("t-opt-sound").textContent = T.optSound;
+  $("t-mirror-lbl").textContent = T.mirrorLbl;
+  $("m-auto").textContent = T.mAuto;
+  $("m-direct").textContent = T.mDirect;
+  $("m-mirror").textContent = T.mMirror;
+}
+
+function updateZoneBar(rate = 0) {
+  const minS = 60, maxS = 360;
+  const pct = (v) => Math.max(0, Math.min(100, ((v - minS) / (maxS - minS)) * 100));
+  const lo = settings.slow_enabled ? pct(settings.slow_limit) : 0;
+  const hi = pct(settings.fast_limit);
+  $("zone-fill").style.left = lo + "%";
+  $("zone-fill").style.width = Math.max(2, hi - lo) + "%";
+  $("zone-label").textContent = settings.slow_enabled ? T.zoneFmt(settings.slow_limit, settings.fast_limit) : T.zoneMax(settings.fast_limit);
+  const dot = $("zone-dot");
+  if (rate > 0) {
+    dot.style.display = "block";
+    dot.style.left = pct(rate) + "%";
+    dot.style.background = rate > settings.fast_limit + 15 ? "var(--red)" : rate > settings.fast_limit ? "var(--amber)" : (settings.slow_enabled && rate < settings.slow_limit) ? "var(--blue)" : "var(--green)";
+  } else {
+    dot.style.display = "none";
+  }
+}
+
+function syncSettingsUi() {
+  $("seek-fast").value = settings.fast_limit;
+  $("lbl-fast").textContent = T.fastFmt(settings.fast_limit);
+  $("chk-slow").checked = settings.slow_enabled;
+  $("slow-wrap").style.display = settings.slow_enabled ? "block" : "none";
+  $("seek-slow").value = settings.slow_limit;
+  $("lbl-slow").textContent = T.slowFmt(settings.slow_limit);
+  $("chk-sound").checked = settings.sound_enabled;
+  document.querySelectorAll("[data-preset]").forEach((b) => b.classList.toggle("active", Number(b.dataset.preset) === settings.fast_limit));
+  document.querySelectorAll("[data-mirror]").forEach((b) => b.classList.toggle("active", b.dataset.mirror === settings.mirror_mode));
+  updateZoneBar(Number($("rate").textContent) || 0);
+}
+
+async function persistSettings() {
+  syncSettingsUi();
+  await invoke("save_settings", { settings });
+}
+
+async function refreshModelStatus() {
+  const st = await invoke("get_model_status");
+  modelReady = st.ready;
+  $("me-model-status").textContent = st.ready ? T.modelReady(st.size_mb) : T.modelMissing;
+  if (!running) {
+    const b = $("badge");
+    const btn = $("btn-toggle");
+    if (st.ready) {
+      b.textContent = T.ready;
+      b.className = "badge ready";
+      btn.textContent = T.btnStart;
+      btn.className = "btn-primary";
+      btn.disabled = false;
+    } else {
+      b.textContent = T.needModel;
+      b.className = "badge need-model";
+      btn.textContent = T.btnDlModel;
+      btn.className = "btn-primary";
+      btn.disabled = false;
+    }
+  }
+}
+
+async function refreshStats() {
+  const list = await invoke("get_sessions");
+  $("btn-clear-stats").style.display = list.length ? "inline-block" : "none";
+  const box = $("s-list");
+  box.innerHTML = "";
+  if (!list.length) {
+    $("s-sessions").textContent = "0";
+    $("s-avg").textContent = "--";
+    $("s-peak").textContent = "--";
+    $("s-zone").textContent = "--";
+    $("s-alerts").textContent = T.sAlerts(0, 0, 0);
+    box.innerHTML = `<div class="empty">${T.sEmpty}</div>`;
+    return;
+  }
+  const totalSec = list.reduce((a, r) => a + r.active_s, 0);
+  const avg = Math.round(list.reduce((a, r) => a + r.avg_cpm * r.active_s, 0) / Math.max(totalSec, 1));
+  const peak = Math.max(...list.map((r) => r.peak_cpm));
+  const zone = Math.round(list.reduce((a, r) => a + r.zone_pct, 0) / list.length);
+  const fSum = list.reduce((a, r) => a + r.fast_alerts, 0);
+  const sSum = list.reduce((a, r) => a + r.slow_alerts, 0);
+  $("s-sessions").textContent = String(list.length);
+  $("s-avg").textContent = String(avg);
+  $("s-peak").textContent = String(peak);
+  $("s-zone").textContent = zone + "%";
+  $("s-alerts").textContent = T.sAlerts(fSum, sSum, totalSec);
+
+  list.forEach((r) => {
+    const d = new Date(r.ts_ms);
+    const ts = `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    const el = document.createElement("div");
+    el.className = "sess-row";
+    el.innerHTML = `<div class="sess-top tnum"><span>${ts}</span><span style="color:var(--muted)">${T.rowTop(r.avg_cpm, r.peak_cpm, r.zone_pct)}</span></div><div class="sess-sub tnum">${T.rowSub(r.active_s, r.fast_alerts, r.slow_alerts)}</div>`;
+    box.appendChild(el);
+  });
+}
+
+function switchTab(name) {
+  document.querySelectorAll(".tab").forEach((el) => el.classList.toggle("active", el.id === `tab-${name}`));
+  document.querySelectorAll(".nav-btn").forEach((el) => el.classList.toggle("active", el.dataset.tab === name));
+  if (name === "stats") refreshStats();
+}
+
+document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+$("btn-guide").addEventListener("click", () => $("guide-modal").classList.add("open"));
+$("btn-close-guide").addEventListener("click", () => $("guide-modal").classList.remove("open"));
+$("lnk-repo").addEventListener("click", () => invoke("open_external_url", { url: "https://github.com/ssesweb/paceline" }));
+$("btn-open-rel").addEventListener("click", () => lastReleaseUrl && invoke("open_external_url", { url: lastReleaseUrl }));
+$("btn-clear-stats").addEventListener("click", async () => { await invoke("clear_sessions"); refreshStats(); });
+
+$("seek-fast").addEventListener("input", (e) => { settings.fast_limit = Number(e.target.value); persistSettings(); });
+$("seek-slow").addEventListener("input", (e) => { settings.slow_limit = Math.min(Number(e.target.value), settings.fast_limit - 20); persistSettings(); });
+$("chk-slow").addEventListener("change", (e) => {
+  settings.slow_enabled = e.target.checked;
+  if (settings.slow_enabled && settings.slow_limit >= settings.fast_limit - 20) settings.slow_limit = Math.max(80, Math.round(settings.fast_limit * 0.72));
+  persistSettings();
+});
+$("chk-sound").addEventListener("change", (e) => { settings.sound_enabled = e.target.checked; persistSettings(); });
+document.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => { settings.fast_limit = Number(b.dataset.preset); persistSettings(); }));
+document.querySelectorAll("[data-mirror]").forEach((b) => b.addEventListener("click", () => { settings.mirror_mode = b.dataset.mirror; persistSettings(); }));
+
+$("btn-check-upd").addEventListener("click", async () => {
+  const btn = $("btn-check-upd");
+  btn.disabled = true; btn.textContent = T.updChecking;
+  $("btn-open-rel").style.display = "none"; $("upd-notes").style.display = "none";
+  $("upd-status").style.display = "block"; $("upd-status").style.color = "var(--muted)"; $("upd-status").textContent = T.updChecking;
+  try {
+    const res = await invoke("check_for_updates");
+    lastReleaseUrl = res.release_url;
+    if (res.has_update) {
+      $("upd-status").style.color = "var(--green)";
+      $("upd-status").textContent = T.updAvail(res.latest_tag, res.route);
+      if (res.notes) { $("upd-notes").textContent = res.notes; $("upd-notes").style.display = "block"; }
+      $("btn-open-rel").style.display = "block";
+    } else {
+      $("upd-status").textContent = T.updLatest(res.latest_tag, res.route);
+    }
+  } catch (e) {
+    $("upd-status").style.color = "var(--red)";
+    $("upd-status").textContent = T.updFail(String(e).slice(0, 48));
+  } finally {
+    btn.disabled = false; btn.textContent = T.updCheck;
+  }
+});
+
+$("btn-redownload").addEventListener("click", async () => {
+  if (running) { await invoke("stop_monitoring"); running = false; }
+  switchTab("live");
+  $("btn-toggle").disabled = true; $("btn-toggle").textContent = T.btnLoading;
+  $("model-prog-wrap").style.display = "block";
+  await invoke("download_models", { force: true });
+});
+
+$("btn-toggle").addEventListener("click", async () => {
+  if (running) {
+    await invoke("stop_monitoring");
+    running = false;
+    $("live-card").className = "live-card";
+    $("vad-state").textContent = T.vadStop;
+    updateZoneBar(0);
+    await refreshModelStatus();
+    return;
+  }
+  if (!modelReady) {
+    $("btn-toggle").disabled = true; $("btn-toggle").textContent = T.btnLoading;
+    $("model-prog-wrap").style.display = "block";
+    await invoke("download_models", { force: false });
+    return;
+  }
+  try {
+    await invoke("start_monitoring");
+    running = true;
+    $("btn-toggle").textContent = T.btnStop;
+    $("btn-toggle").className = "btn-primary stop";
+    $("badge").textContent = T.waiting;
+    $("badge").className = "badge";
+  } catch (e) {
+    $("badge").textContent = T.error;
+    $("badge").className = "badge error";
+    $("tx-text").textContent = String(e);
+  }
+});
+
+listen("model-progress", async (ev) => {
+  const p = ev.payload;
+  if (p.error) {
+    $("model-prog-wrap").style.display = "none";
+    $("badge").textContent = T.error; $("badge").className = "badge error";
+    $("tx-text").textContent = p.error;
+    $("btn-toggle").disabled = false; $("btn-toggle").textContent = T.btnRetry;
+    return;
+  }
+  if (p.done) {
+    $("model-prog-wrap").style.display = "none";
+    $("tx-text").textContent = T.txHint;
+    await refreshModelStatus();
+    return;
+  }
+  $("model-prog-wrap").style.display = "block";
+  $("model-prog-bar").style.width = p.pct + "%";
+  $("tx-text").textContent = p.pct >= 100 ? T.extracting : T.dlFmt(p.pct, p.route);
+});
+
+listen("pace-tick", (ev) => {
+  const d = ev.payload;
+  $("rate").textContent = String(d.rate);
+  $("seg-rate").textContent = d.seg_rate != null ? T.segFmt(d.seg_rate) : T.segEmpty;
+  $("vad-state").textContent = d.speaking ? T.vadSpk(d.active_s) : T.vadSil(d.active_s);
+  if (d.snippet) $("tx-text").textContent = d.snippet;
+  updateZoneBar(d.rate);
+  const card = $("live-card");
+  const badge = $("badge");
+  card.className = "live-card" + (["comfort", "fast", "alert", "slow"].includes(d.state) ? ` state-${d.state}` : "");
+  badge.className = "badge" + (["comfort", "fast", "alert", "slow"].includes(d.state) ? ` ${d.state}` : "");
+  badge.textContent = T[d.state] || T.waiting;
+});
+
+listen("pace-error", (ev) => {
+  running = false;
+  $("badge").textContent = T.error; $("badge").className = "badge error";
+  $("tx-text").textContent = String(ev.payload);
+  $("btn-toggle").textContent = T.btnStart; $("btn-toggle").className = "btn-primary";
+});
+
+(async function init() {
+  applyStrings();
+  const ver = await invoke("get_app_version");
+  $("me-version").textContent = `v${ver}`;
+  settings = await invoke("get_settings");
+  syncSettingsUi();
+  await refreshModelStatus();
+  await refreshStats();
+})();
+</script>
+</body>
+</html>
