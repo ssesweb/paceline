@@ -20,12 +20,14 @@ data class PaceSettings(
     val slowLimit: Int = 160,
     val vibrateEnabled: Boolean = true,
     val beepEnabled: Boolean = false,
-    val mirrorMode: String = MIRROR_AUTO
+    val mirrorMode: String = MIRROR_AUTO,
+    val langMode: String = LANG_SYSTEM
 ) {
     companion object {
         const val MIRROR_AUTO = "auto"
         const val MIRROR_DIRECT = "direct"
         const val MIRROR_PROXY = "mirror"
+        const val LANG_SYSTEM = "system"
     }
 }
 
@@ -38,7 +40,8 @@ class PaceStatsStore(context: Context) {
         slowLimit = prefs.getInt(KEY_SLOW_LIMIT, 160).coerceIn(80, 240),
         vibrateEnabled = prefs.getBoolean(KEY_VIBRATE, true),
         beepEnabled = prefs.getBoolean(KEY_BEEP, false),
-        mirrorMode = prefs.getString(KEY_MIRROR_MODE, PaceSettings.MIRROR_AUTO) ?: PaceSettings.MIRROR_AUTO
+        mirrorMode = prefs.getString(KEY_MIRROR_MODE, PaceSettings.MIRROR_AUTO) ?: PaceSettings.MIRROR_AUTO,
+        langMode = prefs.getString(KEY_LANG_MODE, PaceSettings.LANG_SYSTEM) ?: PaceSettings.LANG_SYSTEM
     )
 
     fun saveSettings(s: PaceSettings) {
@@ -49,6 +52,7 @@ class PaceStatsStore(context: Context) {
             .putBoolean(KEY_VIBRATE, s.vibrateEnabled)
             .putBoolean(KEY_BEEP, s.beepEnabled)
             .putString(KEY_MIRROR_MODE, s.mirrorMode)
+            .putString(KEY_LANG_MODE, s.langMode)
             .apply()
     }
 
@@ -108,6 +112,7 @@ class PaceStatsStore(context: Context) {
         const val KEY_VIBRATE = "vibrate_enabled"
         const val KEY_BEEP = "beep_enabled"
         const val KEY_MIRROR_MODE = "mirror_mode"
+        const val KEY_LANG_MODE = "lang_mode"
         const val KEY_SESSIONS = "sessions_json"
         const val MAX_SESSIONS = 30
     }

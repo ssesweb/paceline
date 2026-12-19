@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -118,8 +119,16 @@ class MainActivity : Activity() {
 
     // Navigation views
     private var activeTab = TAB_LIVE
+    private var activeSubPage: View? = null
     private lateinit var tabViews: List<View>
-    private lateinit var navButtons: List<TextView>
+    private lateinit var subPageFrame: FrameLayout
+    private lateinit var navBarContainer: LinearLayout
+    private lateinit var navDividerView: View
+    private lateinit var navPillViews: List<FrameLayout>
+    private lateinit var navIconViews: List<LineIconView>
+    private lateinit var navLabelViews: List<TextView>
+    private lateinit var meScrollContainer: FrameLayout
+    private var meRootView: View? = null
 
     // Live tab views
     private lateinit var statusCard: LinearLayout
@@ -142,31 +151,39 @@ class MainActivity : Activity() {
     private lateinit var btnClearStats: TextView
     private lateinit var statsListContainer: LinearLayout
 
-    // Me tab views
-    private lateinit var tvUpdateStatus: TextView
-    private lateinit var tvUpdateNotes: TextView
-    private lateinit var btnCheckUpdate: Button
-    private lateinit var btnDownloadApk: Button
-    private lateinit var tvModelStatus: TextView
-    private lateinit var btnRedownloadModel: Button
-    private lateinit var tvLimitLabel: TextView
-    private lateinit var seekLimit: SeekBar
-    private lateinit var presetButtons: List<Pair<Int, Button>>
-    private lateinit var slowContainer: LinearLayout
-    private lateinit var tvSlowLimitLabel: TextView
-    private lateinit var seekSlowLimit: SeekBar
-    private lateinit var mirrorButtons: List<Pair<String, Button>>
+    // Me tab views (two-level FlClash M3 flat design)
+    private var tvUpdateStatus: TextView? = null
+    private var tvUpdateNotes: TextView? = null
+    private var btnCheckUpdate: Button? = null
+    private var btnDownloadApk: Button? = null
+    private var tvModelStatus: TextView? = null
+    private var tvMeModelSub: TextView? = null
+    private var tvMeThresholdsSub: TextView? = null
+    private var tvMeAlertsSub: TextView? = null
+    private var tvMeLangSub: TextView? = null
+    private var tvMeNetSub: TextView? = null
+    private var tvLimitLabel: TextView? = null
+    private var seekLimit: SeekBar? = null
+    private var presetButtons: List<Pair<Int, Button>> = emptyList()
+    private var slowContainer: LinearLayout? = null
+    private var tvSlowLimitLabel: TextView? = null
+    private var seekSlowLimit: SeekBar? = null
     private var pendingRelease: ReleaseCheckResult? = null
+    private var currentVersionName: String = "0.4.0" 
 
     private val zhCharRegex = Regex("[\\u4e00-\\u9fff]")
 
-    private val colBg = Color.parseColor("#0F0F12")
-    private val colSurface = Color.parseColor("#18181F")
-    private val colElevated = Color.parseColor("#252530")
-    private val colStroke = Color.parseColor("#2A2A35")
-    private val colText = Color.WHITE
-    private val colMuted = Color.parseColor("#9A9AA8")
-    private val colDim = Color.parseColor("#7D7D8C")
+    private val colBg = Color.parseColor("#141312")
+    private val colSurface = Color.parseColor("#1D1B19")
+    private val colElevated = Color.parseColor("#2A2623")
+    private val colPill = Color.parseColor("#3B3430")
+    private val colStroke = Color.parseColor("#2C2825")
+    private val colDivider = Color.parseColor("#262321")
+    private val colNavBg = Color.parseColor("#1D1A18")
+    private val colText = Color.parseColor("#F0ECE6")
+    private val colIcon = Color.parseColor("#CFCBC6")
+    private val colMuted = Color.parseColor("#9B958E")
+    private val colDim = Color.parseColor("#7C7770")
     private val colGreen = Color.parseColor("#0EBC5F")
     private val colAmber = Color.parseColor("#F5B841")
     private val colRed = Color.parseColor("#FF6B66")
@@ -196,6 +213,9 @@ class MainActivity : Activity() {
     }
 
     private fun buildRootUi(): View {
+        val pkgInfo = try { packageManager.getPackageInfo(packageName, 0) } catch (_: Throwable) { null }
+        currentVersionName = pkgInfo?.versionName ?: "0.4.0"
+
         val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(colBg)
@@ -209,54 +229,125 @@ class MainActivity : Activity() {
 
         val statsView = buildStatsTab()
         val liveView = buildLiveTab()
-        val meView = buildMeTab()
+        meScrollContainer = FrameLayout(this).apply { setBackgroundColor(colBg) }
+        meRootView = buildMeTab()
+        meScrollContainer.addView(meRootView)
 
-        tabViews = listOf(statsView, liveView, meView)
+        subPageFrame = FrameLayout(this).apply {
+            setBackgroundColor(colBg)
+            visibility = View.GONE
+        }
+
+        tabViews = listOf(statsView, liveView, meScrollContainer)
         tabViews.forEach { contentFrame.addView(it) }
+        contentFrame.addView(subPageFrame)
         shell.addView(contentFrame)
 
-        // Subtle divider above bottom nav
-        shell.addView(View(this).apply {
-            setBackgroundColor(Color.parseColor("#1F1F28"))
-        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)))
+        navDividerView = View(this).apply { setBackgroundColor(colDivider) }
+        shell.addView(navDividerView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)))
 
-        // 3-tab bottom navigation bar
-        val navBar = LinearLayout(this).apply {
+        val s = UiStrings.get(settings.langMode)
+        navBarContainer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(Color.parseColor("#131319"))
-            setPadding(dp(8), dp(6), dp(8), dp(14))
+            setBackgroundColor(colNavBg)
+            setPadding(dp(8), dp(8), dp(8), dp(14))
         }
-        val labels = listOf(R.string.tab_stats, R.string.tab_live, R.string.tab_me)
-        navButtons = labels.mapIndexed { idx, resId ->
-            TextView(this).apply {
-                text = getString(resId)
-                textSize = 14f
-                gravity = Gravity.CENTER
-                setPadding(dp(8), dp(10), dp(8), dp(10))
+        val items = listOf(
+            Triple(LineIconView.ICON_STATS, s.tabStats, TAB_STATS),
+            Triple(LineIconView.ICON_GAUGE, s.tabLive, TAB_LIVE),
+            Triple(LineIconView.ICON_USER, s.tabMe, TAB_ME)
+        )
+        val pills = mutableListOf<FrameLayout>()
+        val icons = mutableListOf<LineIconView>()
+        val labels = mutableListOf<TextView>()
+
+        items.forEach { (iconType, lbl, idx) ->
+            val btn = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setPadding(dp(4), dp(2), dp(4), dp(2))
                 setOnClickListener { switchTab(idx) }
-            }.also {
-                navBar.addView(it, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             }
+            val pill = FrameLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(64), dp(32))
+            }
+            val icon = LineIconView(this, iconType, colMuted).apply {
+                layoutParams = FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER)
+            }
+            pill.addView(icon)
+            val tv = TextView(this).apply {
+                text = lbl
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTextColor(colMuted)
+                setPadding(0, dp(4), 0, 0)
+            }
+            btn.addView(pill)
+            btn.addView(tv)
+            navBarContainer.addView(btn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            pills.add(pill)
+            icons.add(icon)
+            labels.add(tv)
         }
-        shell.addView(navBar)
+        navPillViews = pills
+        navIconViews = icons
+        navLabelViews = labels
+        shell.addView(navBarContainer)
         return shell
+    }
+
+    private fun refreshNavLabels() {
+        val s = UiStrings.get(settings.langMode)
+        if (::navLabelViews.isInitialized && navLabelViews.size == 3) {
+            navLabelViews[0].text = s.tabStats
+            navLabelViews[1].text = s.tabLive
+            navLabelViews[2].text = s.tabMe
+        }
     }
 
     private fun switchTab(idx: Int) {
         activeTab = idx
+        closeSubPage()
         tabViews.forEachIndexed { i, v -> v.visibility = if (i == idx) View.VISIBLE else View.GONE }
-        navButtons.forEachIndexed { i, b ->
-            if (i == idx) {
-                b.setTextColor(colText)
-                b.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                b.background = roundBg(colElevated, 14)
-            } else {
-                b.setTextColor(colMuted)
-                b.typeface = Typeface.DEFAULT
-                b.background = null
-            }
+        navPillViews.forEachIndexed { i, pill ->
+            val active = (i == idx)
+            pill.background = if (active) roundBg(colPill, 16) else null
+            navIconViews[i].setTint(if (active) colText else colMuted)
+            navLabelViews[i].setTextColor(if (active) colText else colMuted)
         }
         if (idx == TAB_STATS) refreshStatsUi()
+        if (idx == TAB_ME) refreshMeRowSummaries()
+    }
+
+    private fun openSubPage(page: View) {
+        activeSubPage = page
+        subPageFrame.removeAllViews()
+        subPageFrame.addView(page)
+        subPageFrame.visibility = View.VISIBLE
+        tabViews.forEach { it.visibility = View.GONE }
+        navBarContainer.visibility = View.GONE
+        navDividerView.visibility = View.GONE
+    }
+
+    private fun closeSubPage() {
+        if (activeSubPage != null) {
+            activeSubPage = null
+            subPageFrame.removeAllViews()
+            subPageFrame.visibility = View.GONE
+        }
+        navBarContainer.visibility = View.VISIBLE
+        navDividerView.visibility = View.VISIBLE
+        tabViews.forEachIndexed { i, v -> v.visibility = if (i == activeTab) View.VISIBLE else View.GONE }
+        refreshMeRowSummaries()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (activeSubPage != null) {
+            closeSubPage()
+            return
+        }
+        super.onBackPressed()
     }
 
     private fun buildLiveTab(): View {
@@ -295,7 +386,7 @@ class MainActivity : Activity() {
             textSize = 13f
             gravity = Gravity.CENTER
             minWidth = dp(96)
-            setTextColor(Color.parseColor("#D8D8E6"))
+            setTextColor(Color.parseColor("#D8D3CC"))
             background = roundBg(colStroke, 999)
             setPadding(dp(14), dp(5), dp(14), dp(5))
         }
@@ -347,7 +438,7 @@ class MainActivity : Activity() {
             fontFeatureSettings = "tnum"
             minWidth = dp(116)
             gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#C7C7D4"))
+            setTextColor(Color.parseColor("#C7C2BC"))
         }
         tvVadState = TextView(this).apply {
             text = getString(R.string.vad_idle)
@@ -381,7 +472,7 @@ class MainActivity : Activity() {
             text = getString(R.string.tx_hint)
             textSize = 14f
             setLineSpacing(dp(3).toFloat(), 1f)
-            setTextColor(Color.parseColor("#D8D8E6"))
+            setTextColor(Color.parseColor("#D8D3CC"))
             setLines(2)
             ellipsize = TextUtils.TruncateAt.START
         }
@@ -596,155 +687,269 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun addHairline(parent: LinearLayout) {
+        parent.addView(View(this).apply { setBackgroundColor(colDivider) },
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)))
+    }
+
+    private fun addSectionHeader(parent: LinearLayout, title: String) {
+        parent.addView(TextView(this).apply {
+            text = title
+            textSize = 13f
+            setTextColor(colMuted)
+            setPadding(dp(20), dp(16), dp(20), dp(8))
+        })
+    }
+
+    private fun addM3Row(
+        parent: LinearLayout,
+        iconType: Int,
+        title: String,
+        subtitle: String,
+        onClick: () -> Unit
+    ): TextView {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(68)
+            setPadding(dp(20), dp(14), dp(20), dp(14))
+            setOnClickListener { onClick() }
+        }
+        val icon = LineIconView(this, iconType, colIcon).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(24), dp(24)).apply { rightMargin = dp(20) }
+        }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(TextView(this).apply {
+            text = title
+            textSize = 16f
+            setTextColor(colText)
+        })
+        val tvSub = TextView(this).apply {
+            text = subtitle
+            textSize = 13f
+            fontFeatureSettings = "tnum"
+            setTextColor(colMuted)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(0, dp(3), 0, 0)
+        }
+        col.addView(tvSub)
+        row.addView(icon)
+        row.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        parent.addView(row)
+        addHairline(parent)
+        return tvSub
+    }
+
+    private fun buildSubPageShell(title: String): Pair<ScrollView, LinearLayout> {
+        val outer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(colBg)
+        }
+        val topBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(60)
+            setPadding(dp(12), dp(28), dp(20), dp(10))
+        }
+        val backIcon = LineIconView(this, LineIconView.ICON_BACK, colText).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(24), dp(24))
+        }
+        val backBtn = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply { rightMargin = dp(8) }
+            addView(backIcon, FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER))
+            setOnClickListener { closeSubPage() }
+        }
+        topBar.addView(backBtn)
+        topBar.addView(TextView(this).apply {
+            text = title
+            textSize = 20f
+            setTextColor(colText)
+        })
+        outer.addView(topBar)
+
+        val scroll = ScrollView(this).apply { isFillViewport = true }
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(4), 0, dp(28))
+        }
+        scroll.addView(body)
+        outer.addView(scroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        val wrapper = ScrollView(this).apply {
+            isFillViewport = true
+            addView(outer)
+        }
+        return wrapper to body
+    }
+
     private fun buildMeTab(): View {
+        val s = UiStrings.get(settings.langMode)
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             setBackgroundColor(colBg)
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(42), dp(20), dp(28))
+            setPadding(0, dp(36), 0, dp(24))
         }
         scroll.addView(root)
 
-        // Header / Version
-        val pkgInfo = try { packageManager.getPackageInfo(packageName, 0) } catch (_: Throwable) { null }
-        val vName = pkgInfo?.versionName ?: "0.3.0"
-        val vCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) (pkgInfo?.longVersionCode ?: 3L) else 3L
         root.addView(TextView(this).apply {
-            text = getString(R.string.header_title)
-            textSize = 24f
+            text = s.tabMe
+            textSize = 22f
             setTextColor(colText)
-        })
-        root.addView(TextView(this).apply {
-            text = getString(R.string.me_version_fmt, vName, vCode)
-            textSize = 13f
-            fontFeatureSettings = "tnum"
-            setTextColor(colMuted)
-            setPadding(0, dp(2), 0, dp(18))
+            setPadding(dp(20), dp(6), dp(20), dp(8))
         })
 
-        // 1. Check for Updates card (prominent at top)
-        val updateCard = LinearLayout(this).apply {
+        // Group 1: More
+        addSectionHeader(root, s.secMore)
+        addM3Row(root, LineIconView.ICON_UPDATE, s.updTitle, "v$currentVersionName") {
+            openSubPage(buildUpdatesSubPage())
+        }
+        addM3Row(root, LineIconView.ICON_BOOK, s.guideTitle, s.guideSub) {
+            openSubPage(buildGuideSubPage())
+        }
+        tvMeModelSub = addM3Row(root, LineIconView.ICON_DB, s.modelTitle, modelSummaryText(s)) {
+            openSubPage(buildModelSubPage())
+        }
+
+        // Group 2: Settings
+        addSectionHeader(root, s.secSettings)
+        tvMeThresholdsSub = addM3Row(root, LineIconView.ICON_GAUGE, s.thresholdsTitle, thresholdsSummaryText(s)) {
+            openSubPage(buildThresholdsSubPage())
+        }
+        tvMeAlertsSub = addM3Row(root, LineIconView.ICON_BELL, s.alertsTitle, alertsSummaryText(s)) {
+            openSubPage(buildAlertsSubPage())
+        }
+        tvMeLangSub = addM3Row(root, LineIconView.ICON_GLOBE, s.langTitle, UiStrings.langLabel(settings.langMode, s)) {
+            openSubPage(buildLanguageSubPage())
+        }
+        tvMeNetSub = addM3Row(root, LineIconView.ICON_NET, s.netTitle, UiStrings.mirrorLabel(settings.mirrorMode, s)) {
+            openSubPage(buildNetworkSubPage())
+        }
+        addM3Row(root, LineIconView.ICON_INFO, s.aboutTitle, s.aboutSub) {
+            openSubPage(buildAboutSubPage())
+        }
+
+        return scroll
+    }
+
+    private fun modelSummaryText(s: M3Strings): String =
+        if (ModelDownloader.isModelReady(this)) {
+            val mb = ModelDownloader.getModelSizeBytes(this) / 1048576.0
+            String.format(Locale.US, s.modelReadyFmt, mb)
+        } else s.modelMissing
+
+    private fun thresholdsSummaryText(s: M3Strings): String {
+        val slow = if (settings.slowEnabled) String.format(Locale.US, s.slowOnFmt, settings.slowLimit) else s.slowOff
+        return String.format(Locale.US, s.thresholdsSubFmt, settings.fastLimit, slow)
+    }
+
+    private fun alertsSummaryText(s: M3Strings): String {
+        val v = if (settings.vibrateEnabled) s.vibOn else s.vibOff
+        val b = if (settings.beepEnabled) s.sndOn else s.sndOff
+        return "$v · $b"
+    }
+
+    private fun refreshMeRowSummaries() {
+        val s = UiStrings.get(settings.langMode)
+        tvMeModelSub?.text = modelSummaryText(s)
+        tvMeThresholdsSub?.text = thresholdsSummaryText(s)
+        tvMeAlertsSub?.text = alertsSummaryText(s)
+        tvMeLangSub?.text = UiStrings.langLabel(settings.langMode, s)
+        tvMeNetSub?.text = UiStrings.mirrorLabel(settings.mirrorMode, s)
+    }
+
+    private fun buildUpdatesSubPage(): View {
+        val s = UiStrings.get(settings.langMode)
+        val (page, body) = buildSubPageShell(s.updTitle)
+        val wrap = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = roundBg(colSurface, 20)
-            setPadding(dp(16), dp(14), dp(16), dp(14))
+            setPadding(dp(20), dp(12), dp(20), dp(16))
         }
-        val updHeader = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        updHeader.addView(TextView(this).apply {
-            text = getString(R.string.me_update_title)
-            textSize = 15f
+        wrap.addView(TextView(this).apply {
+            text = "PaceLine v$currentVersionName"
+            textSize = 16f
+            fontFeatureSettings = "tnum"
             setTextColor(colText)
-        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        btnCheckUpdate = Button(this).apply {
-            text = getString(R.string.me_update_check)
-            textSize = 13f
-            isAllCaps = false
-            setTextColor(colBg)
-            background = roundBg(colText, 999)
-            setPadding(dp(14), dp(4), dp(14), dp(4))
-            setOnClickListener { runUpdateCheck(vName) }
-        }
-        updHeader.addView(btnCheckUpdate, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)
-        ))
-        updateCard.addView(updHeader)
-
+        })
         tvUpdateStatus = TextView(this).apply {
+            text = ""
+            textSize = 14f
+            setTextColor(colMuted)
+            setPadding(0, dp(8), 0, 0)
+        }
+        wrap.addView(tvUpdateStatus)
+        tvUpdateNotes = TextView(this).apply {
             text = ""
             textSize = 13f
             setTextColor(colMuted)
             visibility = View.GONE
             setPadding(0, dp(8), 0, 0)
         }
-        updateCard.addView(tvUpdateStatus)
-
-        tvUpdateNotes = TextView(this).apply {
-            text = ""
-            textSize = 12f
-            setTextColor(colDim)
-            visibility = View.GONE
-            setPadding(0, dp(6), 0, 0)
+        wrap.addView(tvUpdateNotes)
+        btnCheckUpdate = Button(this).apply {
+            text = s.updCheck
+            textSize = 14f
+            isAllCaps = false
+            setTextColor(colBg)
+            background = roundBg(colText, 999)
+            setOnClickListener { runUpdateCheck(currentVersionName) }
         }
-        updateCard.addView(tvUpdateNotes)
-
+        wrap.addView(btnCheckUpdate, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)).apply { topMargin = dp(16) })
         btnDownloadApk = Button(this).apply {
-            text = getString(R.string.me_update_download)
-            textSize = 13f
+            text = s.updOpen
+            textSize = 14f
             isAllCaps = false
             setTextColor(colBg)
             background = roundBg(colGreen, 999)
             visibility = View.GONE
             setOnClickListener { downloadLatestApk() }
         }
-        updateCard.addView(btnDownloadApk, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(40)
-        ).apply { topMargin = dp(10) })
+        wrap.addView(btnDownloadApk, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)).apply { topMargin = dp(10) })
+        body.addView(wrap)
+        return page
+    }
 
-        root.addView(updateCard, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { bottomMargin = dp(12) })
-
-        // 2. Usage Guide row
-        val guideCard = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            background = roundBg(colSurface, 20)
-            setPadding(dp(16), dp(14), dp(16), dp(14))
-            setOnClickListener {
-                AlertDialog.Builder(this@MainActivity)
-                    .setTitle(getString(R.string.me_guide_title))
-                    .setMessage(getString(R.string.me_guide_body))
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show()
-            }
-        }
-        guideCard.addView(TextView(this).apply {
-            text = getString(R.string.me_guide_title)
-            textSize = 15f
+    private fun buildGuideSubPage(): View {
+        val s = UiStrings.get(settings.langMode)
+        val (page, body) = buildSubPageShell(s.guideTitle)
+        body.addView(TextView(this).apply {
+            text = s.guideBody
+            textSize = 14f
+            setLineSpacing(dp(5).toFloat(), 1f)
             setTextColor(colText)
-        }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        guideCard.addView(TextView(this).apply {
-            text = getString(R.string.me_guide_open)
-            textSize = 13f
-            setTextColor(colMuted)
+            setPadding(dp(20), dp(12), dp(20), dp(20))
         })
-        root.addView(guideCard, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { bottomMargin = dp(12) })
+        return page
+    }
 
-        // 2.5 Offline Model management row (thin APK)
-        val modelCard = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            background = roundBg(colSurface, 20)
-            setPadding(dp(16), dp(14), dp(16), dp(14))
+    private fun buildModelSubPage(): View {
+        val s = UiStrings.get(settings.langMode)
+        val (page, body) = buildSubPageShell(s.modelTitle)
+        val wrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(12), dp(20), dp(16))
         }
-        val modelCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        modelCol.addView(TextView(this).apply {
-            text = getString(R.string.me_model_title)
+        wrap.addView(TextView(this).apply {
+            text = "streaming-zipformer-zh-14M int8"
             textSize = 15f
             setTextColor(colText)
         })
         tvModelStatus = TextView(this).apply {
-            text = getString(R.string.me_model_missing)
-            textSize = 12f
+            text = modelSummaryText(s)
+            textSize = 13f
             fontFeatureSettings = "tnum"
             setTextColor(colMuted)
-            setPadding(0, dp(2), 0, 0)
+            setPadding(0, dp(6), 0, dp(16))
         }
-        modelCol.addView(tvModelStatus)
-        modelCard.addView(modelCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        btnRedownloadModel = Button(this).apply {
-            text = getString(R.string.me_model_redownload)
-            textSize = 12f
+        wrap.addView(tvModelStatus)
+        val btn = Button(this).apply {
+            text = s.modelRedl
+            textSize = 14f
             isAllCaps = false
-            setTextColor(colText)
-            background = roundBg(colElevated, 999)
-            setPadding(dp(12), dp(4), dp(12), dp(4))
+            setTextColor(colBg)
+            background = roundBg(colText, 999)
             setOnClickListener {
                 if (running.get()) stopListening()
                 modelReady.set(false)
@@ -754,103 +959,88 @@ class MainActivity : Activity() {
                 startModelDownloadAsync()
             }
         }
-        modelCard.addView(btnRedownloadModel, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT, dp(34)
-        ))
-        root.addView(modelCard, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { bottomMargin = dp(12) })
+        wrap.addView(btn, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)))
+        body.addView(wrap)
+        return page
+    }
 
-        // 3. Pace Settings card
-        val cfgCard = LinearLayout(this).apply {
+    private fun buildThresholdsSubPage(): View {
+        val s = UiStrings.get(settings.langMode)
+        val (page, body) = buildSubPageShell(s.thresholdsTitle)
+        val wrap = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = roundBg(colSurface, 20)
-            setPadding(dp(16), dp(14), dp(16), dp(14))
+            setPadding(dp(20), dp(12), dp(20), dp(16))
         }
-        cfgCard.addView(TextView(this).apply {
-            text = getString(R.string.me_settings_title)
-            textSize = 15f
-            setTextColor(colText)
-            setPadding(0, 0, 0, dp(10))
-        })
-
         tvLimitLabel = TextView(this).apply {
-            text = getString(R.string.limit_fmt, settings.fastLimit)
-            textSize = 14f
+            text = String.format(Locale.US, s.fastFmt, settings.fastLimit)
+            textSize = 15f
             fontFeatureSettings = "tnum"
-            setTextColor(Color.parseColor("#D8D8E6"))
+            setTextColor(colText)
         }
-        cfgCard.addView(tvLimitLabel)
-
+        wrap.addView(tvLimitLabel)
         seekLimit = SeekBar(this).apply {
             max = MAX_LIMIT - MIN_LIMIT
             progress = settings.fastLimit - MIN_LIMIT
-            setPadding(dp(4), dp(8), dp(4), dp(8))
+            setPadding(dp(4), dp(10), dp(4), dp(10))
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
+                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
                     val v = MIN_LIMIT + p
                     settings = settings.copy(fastLimit = v)
-                    tvLimitLabel.text = getString(R.string.limit_fmt, v)
+                    tvLimitLabel?.text = String.format(Locale.US, s.fastFmt, v)
                     refreshPresetHighlight()
                     syncZoneUi()
                     if (fromUser) store.saveSettings(settings)
                 }
-                override fun onStartTrackingTouch(s: SeekBar?) {}
-                override fun onStopTrackingTouch(s: SeekBar?) {}
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {}
             })
         }
-        cfgCard.addView(seekLimit)
+        wrap.addView(seekLimit)
 
         val presetRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dp(2), 0, dp(12))
+            setPadding(0, dp(4), 0, dp(16))
         }
-        val presets = listOf(
-            180 to getString(R.string.preset_calm),
-            220 to getString(R.string.preset_normal),
-            260 to getString(R.string.preset_explain)
-        )
-        presetButtons = presets.mapIndexed { idx, (valLimit, label) ->
+        presetButtons = listOf(180, 220, 260).mapIndexed { idx, valLimit ->
             val b = Button(this).apply {
-                text = label
+                text = valLimit.toString()
                 textSize = 13f
                 isAllCaps = false
                 setOnClickListener {
                     settings = settings.copy(fastLimit = valLimit)
-                    seekLimit.progress = valLimit - MIN_LIMIT
-                    tvLimitLabel.text = getString(R.string.limit_fmt, valLimit)
+                    seekLimit?.progress = valLimit - MIN_LIMIT
+                    tvLimitLabel?.text = String.format(Locale.US, s.fastFmt, valLimit)
                     refreshPresetHighlight()
                     syncZoneUi()
                     store.saveSettings(settings)
                 }
             }
-            presetRow.addView(b, LinearLayout.LayoutParams(0, dp(36), 1f).apply {
-                if (idx > 0) leftMargin = dp(8)
-            })
+            presetRow.addView(b, LinearLayout.LayoutParams(0, dp(38), 1f).apply { if (idx > 0) leftMargin = dp(8) })
             valLimit to b
         }
-        cfgCard.addView(presetRow)
+        wrap.addView(presetRow)
         refreshPresetHighlight()
+        addHairline(wrap)
 
-        // Optional slow-pace cue
         val cbSlow = CheckBox(this).apply {
-            text = getString(R.string.slow_toggle)
-            textSize = 14f
+            text = s.slowToggle
+            textSize = 15f
             isChecked = settings.slowEnabled
-            setTextColor(Color.parseColor("#D6D6E2"))
+            setTextColor(colText)
+            setPadding(dp(4), dp(14), 0, dp(14))
             setOnCheckedChangeListener { _, checked ->
                 val suggestedLow = if (checked && settings.slowLimit >= settings.fastLimit - 20) {
                     (settings.fastLimit * 0.72).roundToInt().coerceIn(MIN_SLOW_LIMIT, MAX_SLOW_LIMIT)
                 } else settings.slowLimit
                 settings = settings.copy(slowEnabled = checked, slowLimit = suggestedLow)
-                slowContainer.visibility = if (checked) View.VISIBLE else View.GONE
-                seekSlowLimit.progress = settings.slowLimit - MIN_SLOW_LIMIT
-                tvSlowLimitLabel.text = getString(R.string.slow_limit_fmt, settings.slowLimit)
+                slowContainer?.visibility = if (checked) View.VISIBLE else View.GONE
+                seekSlowLimit?.progress = settings.slowLimit - MIN_SLOW_LIMIT
+                tvSlowLimitLabel?.text = String.format(Locale.US, s.slowFmt, settings.slowLimit)
                 syncZoneUi()
                 store.saveSettings(settings)
             }
         }
-        cfgCard.addView(cbSlow)
+        wrap.addView(cbSlow)
 
         slowContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -858,127 +1048,186 @@ class MainActivity : Activity() {
             setPadding(0, dp(4), 0, dp(8))
         }
         tvSlowLimitLabel = TextView(this).apply {
-            text = getString(R.string.slow_limit_fmt, settings.slowLimit)
-            textSize = 13f
+            text = String.format(Locale.US, s.slowFmt, settings.slowLimit)
+            textSize = 14f
             fontFeatureSettings = "tnum"
             setTextColor(colBlue)
         }
-        slowContainer.addView(tvSlowLimitLabel)
+        slowContainer?.addView(tvSlowLimitLabel)
         seekSlowLimit = SeekBar(this).apply {
             max = MAX_SLOW_LIMIT - MIN_SLOW_LIMIT
             progress = settings.slowLimit - MIN_SLOW_LIMIT
-            setPadding(dp(4), dp(8), dp(4), dp(8))
+            setPadding(dp(4), dp(10), dp(4), dp(10))
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(s: SeekBar?, p: Int, fromUser: Boolean) {
+                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
                     val v = (MIN_SLOW_LIMIT + p).coerceAtMost(settings.fastLimit - 20)
                     settings = settings.copy(slowLimit = v)
-                    tvSlowLimitLabel.text = getString(R.string.slow_limit_fmt, v)
+                    tvSlowLimitLabel?.text = String.format(Locale.US, s.slowFmt, v)
                     syncZoneUi()
                     if (fromUser) store.saveSettings(settings)
                 }
-                override fun onStartTrackingTouch(s: SeekBar?) {}
-                override fun onStopTrackingTouch(s: SeekBar?) {}
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {}
             })
         }
-        slowContainer.addView(seekSlowLimit)
-        cfgCard.addView(slowContainer)
+        slowContainer?.addView(seekSlowLimit)
+        wrap.addView(slowContainer)
+        body.addView(wrap)
+        return page
+    }
 
-        // Alert toggles
-        val toggleRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dp(4), 0, dp(8))
+    private fun buildAlertsSubPage(): View {
+        val s = UiStrings.get(settings.langMode)
+        val (page, body) = buildSubPageShell(s.alertsTitle)
+        val wrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(16))
         }
         val cbVib = CheckBox(this).apply {
-            text = getString(R.string.opt_vibrate)
-            textSize = 14f
+            text = "${s.optVib}
+${s.optVibSub}"
+            textSize = 15f
             isChecked = settings.vibrateEnabled
-            setTextColor(Color.parseColor("#D6D6E2"))
+            setTextColor(colText)
+            setPadding(dp(6), dp(14), 0, dp(14))
             setOnCheckedChangeListener { _, checked ->
                 settings = settings.copy(vibrateEnabled = checked)
                 store.saveSettings(settings)
             }
         }
+        wrap.addView(cbVib)
+        addHairline(wrap)
         val cbBeep = CheckBox(this).apply {
-            text = getString(R.string.opt_beep)
-            textSize = 14f
+            text = "${s.optSnd}
+${s.optSndSub}"
+            textSize = 15f
             isChecked = settings.beepEnabled
-            setTextColor(Color.parseColor("#D6D6E2"))
+            setTextColor(colText)
+            setPadding(dp(6), dp(14), 0, dp(14))
             setOnCheckedChangeListener { _, checked ->
                 settings = settings.copy(beepEnabled = checked)
                 store.saveSettings(settings)
             }
         }
-        toggleRow.addView(cbVib, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        toggleRow.addView(cbBeep, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        cfgCard.addView(toggleRow)
+        wrap.addView(cbBeep)
+        body.addView(wrap)
+        return page
+    }
 
-        // Download route / mirror selector
-        cfgCard.addView(TextView(this).apply {
-            text = getString(R.string.mirror_label)
+    private fun addRadioOptionRow(parent: LinearLayout, title: String, subtitle: String?, selected: Boolean, onClick: () -> Unit) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(60)
+            setPadding(dp(20), dp(14), dp(20), dp(14))
+            setOnClickListener { onClick() }
+        }
+        val dot = RadioDotView(this, selected, colText, colMuted).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(18) }
+        }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(TextView(this).apply {
+            text = title
+            textSize = 16f
+            setTextColor(colText)
+        })
+        if (!subtitle.isNullOrEmpty()) {
+            col.addView(TextView(this).apply {
+                text = subtitle
+                textSize = 13f
+                setTextColor(colMuted)
+                setPadding(0, dp(2), 0, 0)
+            })
+        }
+        row.addView(dot)
+        row.addView(col, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        parent.addView(row)
+        addHairline(parent)
+    }
+
+    private fun buildLanguageSubPage(): View {
+        val s = UiStrings.get(settings.langMode)
+        val (page, body) = buildSubPageShell(s.langTitle)
+        val opts = listOf(
+            PaceSettings.LANG_SYSTEM to s.langDefault,
+            "en" to "English",
+            "zh" to "简体中文",
+            "zh-Hant" to "繁體中文",
+            "ja" to "日本語"
+        )
+        opts.forEach { (code, label) ->
+            addRadioOptionRow(body, label, null, settings.langMode == code) {
+                settings = settings.copy(langMode = code)
+                store.saveSettings(settings)
+                refreshNavLabels()
+                meScrollContainer.removeAllViews()
+                meRootView = buildMeTab()
+                meScrollContainer.addView(meRootView)
+                openSubPage(buildLanguageSubPage())
+            }
+        }
+        return page
+    }
+
+    private fun buildNetworkSubPage(): View {
+        val s = UiStrings.get(settings.langMode)
+        val (page, body) = buildSubPageShell(s.netTitle)
+        val opts = listOf(
+            Triple(PaceSettings.MIRROR_AUTO, s.mAuto, s.mAutoSub),
+            Triple(PaceSettings.MIRROR_DIRECT, s.mDirect, s.mDirectSub),
+            Triple(PaceSettings.MIRROR_PROXY, s.mMirror, s.mMirrorSub)
+        )
+        opts.forEach { (mode, title, sub) ->
+            addRadioOptionRow(body, title, sub, settings.mirrorMode == mode) {
+                settings = settings.copy(mirrorMode = mode)
+                store.saveSettings(settings)
+                openSubPage(buildNetworkSubPage())
+            }
+        }
+        return page
+    }
+
+    private fun buildAboutSubPage(): View {
+        val s = UiStrings.get(settings.langMode)
+        val (page, body) = buildSubPageShell(s.aboutTitle)
+        val wrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(12), dp(20), dp(20))
+        }
+        wrap.addView(TextView(this).apply {
+            text = "PaceLine v$currentVersionName"
+            textSize = 16f
+            fontFeatureSettings = "tnum"
+            setTextColor(colText)
+        })
+        wrap.addView(TextView(this).apply {
+            text = "Apache-2.0 · © 2026 Tong Li (QuietPhoenix)"
             textSize = 13f
             setTextColor(colMuted)
-            setPadding(0, dp(6), 0, dp(6))
+            setPadding(0, dp(6), 0, dp(12))
         })
-        val mirrorRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val mirrors = listOf(
-            PaceSettings.MIRROR_AUTO to getString(R.string.mirror_auto),
-            PaceSettings.MIRROR_DIRECT to getString(R.string.mirror_direct),
-            PaceSettings.MIRROR_PROXY to getString(R.string.mirror_proxy)
-        )
-        mirrorButtons = mirrors.mapIndexed { idx, (mode, label) ->
-            val b = Button(this).apply {
-                text = label
-                textSize = 12f
-                isAllCaps = false
-                setOnClickListener {
-                    settings = settings.copy(mirrorMode = mode)
-                    refreshMirrorHighlight()
-                    store.saveSettings(settings)
-                }
-            }
-            mirrorRow.addView(b, LinearLayout.LayoutParams(0, dp(34), 1f).apply {
-                if (idx > 0) leftMargin = dp(8)
-            })
-            mode to b
-        }
-        cfgCard.addView(mirrorRow)
-        refreshMirrorHighlight()
-
-        root.addView(cfgCard, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { bottomMargin = dp(18) })
-
-        // Attribution footer
-        root.addView(TextView(this).apply {
-            text = getString(R.string.about_license)
-            textSize = 12f
-            gravity = Gravity.CENTER
-            setTextColor(colDim)
-        })
-        root.addView(TextView(this).apply {
-            text = getString(R.string.about_repo)
-            textSize = 12f
-            gravity = Gravity.CENTER
-            setTextColor(colMuted)
-            setPadding(0, dp(4), 0, dp(8))
+        wrap.addView(TextView(this).apply {
+            text = "github.com/${UpdateChecker.REPO_SLUG}"
+            textSize = 14f
+            setTextColor(colBlue)
             setOnClickListener {
                 try {
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/${UpdateChecker.REPO_SLUG}")))
                 } catch (_: Throwable) {}
             }
         })
-
-        return scroll
+        body.addView(wrap)
+        return page
     }
 
     private fun runUpdateCheck(currentVersion: String) {
-        btnCheckUpdate.isEnabled = false
-        btnCheckUpdate.text = getString(R.string.me_update_checking)
-        btnDownloadApk.visibility = View.GONE
-        tvUpdateNotes.visibility = View.GONE
-        tvUpdateStatus.visibility = View.VISIBLE
-        tvUpdateStatus.setTextColor(colMuted)
-        tvUpdateStatus.text = getString(R.string.me_update_checking)
+        val s = UiStrings.get(settings.langMode)
+        btnCheckUpdate?.isEnabled = false
+        btnCheckUpdate?.text = s.updChecking
+        btnDownloadApk?.visibility = View.GONE
+        tvUpdateNotes?.visibility = View.GONE
+        tvUpdateStatus?.setTextColor(colMuted)
+        tvUpdateStatus?.text = s.updChecking
 
         val mode = settings.mirrorMode
         Thread {
@@ -986,29 +1235,28 @@ class MainActivity : Activity() {
                 val res = UpdateChecker.checkLatestRelease(currentVersion, mode)
                 pendingRelease = res
                 mainHandler.post {
-                    btnCheckUpdate.isEnabled = true
-                    btnCheckUpdate.text = getString(R.string.me_update_check)
-                    val routeStr = getString(R.string.me_update_route_fmt, res.routeLabel)
+                    btnCheckUpdate?.isEnabled = true
+                    btnCheckUpdate?.text = s.updCheck
                     if (res.hasUpdate) {
                         val sizeMb = if (res.apkSizeBytes > 0) String.format(Locale.US, "%.1f MB", res.apkSizeBytes / 1048576.0) else "APK"
-                        tvUpdateStatus.setTextColor(colGreen)
-                        tvUpdateStatus.text = "${getString(R.string.me_update_available_fmt, res.latestTag, sizeMb)} · $routeStr"
+                        tvUpdateStatus?.setTextColor(colGreen)
+                        tvUpdateStatus?.text = "${String.format(Locale.US, s.updAvailFmt, res.latestTag)} ($sizeMb) · ${res.routeLabel}"
                         if (res.notes.isNotBlank()) {
-                            tvUpdateNotes.text = res.notes
-                            tvUpdateNotes.visibility = View.VISIBLE
+                            tvUpdateNotes?.text = res.notes
+                            tvUpdateNotes?.visibility = View.VISIBLE
                         }
-                        btnDownloadApk.visibility = View.VISIBLE
+                        btnDownloadApk?.visibility = View.VISIBLE
                     } else {
-                        tvUpdateStatus.setTextColor(colMuted)
-                        tvUpdateStatus.text = "${getString(R.string.me_update_latest)} (${res.latestTag}) · $routeStr"
+                        tvUpdateStatus?.setTextColor(colMuted)
+                        tvUpdateStatus?.text = "${s.updLatest} (${res.latestTag}) · ${res.routeLabel}"
                     }
                 }
             } catch (t: Throwable) {
                 mainHandler.post {
-                    btnCheckUpdate.isEnabled = true
-                    btnCheckUpdate.text = getString(R.string.me_update_check)
-                    tvUpdateStatus.setTextColor(colRed)
-                    tvUpdateStatus.text = getString(R.string.me_update_error_fmt, (t.message ?: "network").take(48))
+                    btnCheckUpdate?.isEnabled = true
+                    btnCheckUpdate?.text = s.updCheck
+                    tvUpdateStatus?.setTextColor(colRed)
+                    tvUpdateStatus?.text = String.format(Locale.US, s.updFailFmt, (t.message ?: "network").take(48))
                 }
             }
         }.start()
@@ -1016,12 +1264,12 @@ class MainActivity : Activity() {
 
     private fun downloadLatestApk() {
         val rel = pendingRelease ?: return
-        btnDownloadApk.isEnabled = false
+        btnDownloadApk?.isEnabled = false
         val mode = settings.mirrorMode
         Thread {
             val (bestUrl, _) = UpdateChecker.pickFastestUrl(rel.apkDownloadUrl, mode)
             mainHandler.post {
-                btnDownloadApk.isEnabled = true
+                btnDownloadApk?.isEnabled = true
                 try {
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(bestUrl)))
                 } catch (_: Throwable) {
@@ -1056,31 +1304,16 @@ class MainActivity : Activity() {
                 b.setTextColor(colBg)
             } else {
                 b.background = roundBg(colElevated, 999)
-                b.setTextColor(Color.parseColor("#D8D8E6"))
-            }
-        }
-    }
-
-    private fun refreshMirrorHighlight() {
-        mirrorButtons.forEach { (mode, b) ->
-            if (mode == settings.mirrorMode) {
-                b.background = roundBg(colText, 999)
-                b.setTextColor(colBg)
-            } else {
-                b.background = roundBg(colElevated, 999)
-                b.setTextColor(Color.parseColor("#D8D8E6"))
+                b.setTextColor(colText)
             }
         }
     }
 
     private fun refreshModelStatusUi() {
-        if (!::tvModelStatus.isInitialized) return
-        if (ModelDownloader.isModelReady(this)) {
-            val mb = ModelDownloader.getModelSizeBytes(this) / 1048576.0
-            tvModelStatus.text = getString(R.string.me_model_ready_fmt, mb)
-        } else {
-            tvModelStatus.text = getString(R.string.me_model_missing)
-        }
+        val s = UiStrings.get(settings.langMode)
+        val txt = modelSummaryText(s)
+        tvModelStatus?.text = txt
+        tvMeModelSub?.text = txt
     }
 
     private fun initModelsAsync() {
@@ -1108,7 +1341,7 @@ class MainActivity : Activity() {
         modelProgressBar.visibility = View.VISIBLE
         modelProgressBar.progress = 0
         tvStateBadge.text = getString(R.string.badge_loading)
-        tvStateBadge.setTextColor(Color.parseColor("#D8D8E6"))
+        tvStateBadge.setTextColor(Color.parseColor("#D8D3CC"))
         tvStateBadge.background = roundBg(colStroke, 999)
 
         val mode = settings.mirrorMode
@@ -1252,7 +1485,7 @@ class MainActivity : Activity() {
         btnToggle.background = roundBg(colRed, 999)
         btnToggle.setTextColor(colText)
         tvStateBadge.text = getString(R.string.badge_listening)
-        tvStateBadge.setTextColor(Color.parseColor("#D8D8E6"))
+        tvStateBadge.setTextColor(Color.parseColor("#D8D3CC"))
         tvStateBadge.background = roundBg(colStroke, 999)
         tvSegRate.text = getString(R.string.seg_rate_empty)
         tvTranscript.text = getString(R.string.tx_waiting)
@@ -1500,7 +1733,7 @@ class MainActivity : Activity() {
             rateCpm == 0 -> {
                 statusCard.background = roundBg(colSurface, 28)
                 tvStateBadge.text = if (speaking) getString(R.string.badge_sampling) else getString(R.string.badge_waiting)
-                tvStateBadge.setTextColor(Color.parseColor("#D8D8E6"))
+                tvStateBadge.setTextColor(Color.parseColor("#D8D3CC"))
                 tvStateBadge.background = roundBg(colStroke, 999)
             }
             fastAlertActive -> {
@@ -1596,7 +1829,7 @@ class MainActivity : Activity() {
  * Minimal horizontal target-zone strip with a live pace marker dot.
  */
 private class ZoneBarView(context: Context) : View(context) {
-    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#2A2A35") }
+    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#2C2825") }
     private val zonePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#1D4E34") }
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val rect = RectF()
@@ -1653,6 +1886,146 @@ private class ZoneBarView(context: Context) : View(context) {
             }
             val dotR = h * 0.42f
             canvas.drawCircle(x.coerceIn(dotR, w - dotR), h / 2f, dotR, dotPaint)
+        }
+    }
+}
+
+
+private class RadioDotView(
+    context: Context,
+    private val selected: Boolean,
+    private val activeColor: Int,
+    private val idleColor: Int
+) : View(context) {
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = context.resources.displayMetrics.density * 2f
+    }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+
+    override fun onDraw(canvas: Canvas) {
+        val cx = width / 2f
+        val cy = height / 2f
+        val r = (minOf(width, height) / 2f) - stroke.strokeWidth
+        stroke.color = if (selected) activeColor else idleColor
+        canvas.drawCircle(cx, cy, r, stroke)
+        if (selected) {
+            fill.color = activeColor
+            canvas.drawCircle(cx, cy, r * 0.52f, fill)
+        }
+    }
+}
+
+private class LineIconView(
+    context: Context,
+    private val type: Int,
+    initialTint: Int
+) : View(context) {
+    companion object {
+        const val ICON_STATS = 1
+        const val ICON_GAUGE = 2
+        const val ICON_USER = 3
+        const val ICON_UPDATE = 4
+        const val ICON_BOOK = 5
+        const val ICON_DB = 6
+        const val ICON_BELL = 7
+        const val ICON_GLOBE = 8
+        const val ICON_NET = 9
+        const val ICON_INFO = 10
+        const val ICON_BACK = 11
+    }
+
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+        color = initialTint
+    }
+    private val path = Path()
+    private val rect = RectF()
+
+    fun setTint(c: Int) {
+        p.color = c
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val w = width.toFloat()
+        val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
+        val s = minOf(w, h) / 24f
+        p.strokeWidth = 1.9f * s
+        path.reset()
+
+        when (type) {
+            ICON_STATS -> {
+                canvas.drawLine(3*s, 20*s, 21*s, 20*s, p)
+                canvas.drawLine(7*s, 17*s, 7*s, 11*s, p)
+                canvas.drawLine(12*s, 17*s, 12*s, 6*s, p)
+                canvas.drawLine(17*s, 17*s, 17*s, 13*s, p)
+            }
+            ICON_GAUGE -> {
+                rect.set(3*s, 5*s, 21*s, 23*s)
+                canvas.drawArc(rect, 195f, 150f, false, p)
+                canvas.drawLine(12*s, 15*s, 16*s, 10*s, p)
+            }
+            ICON_USER -> {
+                canvas.drawCircle(12*s, 8*s, 4*s, p)
+                rect.set(5*s, 15*s, 19*s, 26*s)
+                canvas.drawArc(rect, 180f, 180f, false, p)
+            }
+            ICON_UPDATE -> {
+                rect.set(4*s, 4*s, 20*s, 20*s)
+                canvas.drawArc(rect, 210f, 290f, false, p)
+                canvas.drawLine(4*s, 4*s, 4*s, 9*s, p)
+                canvas.drawLine(4*s, 9*s, 9*s, 9*s, p)
+            }
+            ICON_BOOK -> {
+                rect.set(5*s, 3*s, 19*s, 21*s)
+                canvas.drawRoundRect(rect, 2*s, 2*s, p)
+                canvas.drawLine(9*s, 8*s, 15*s, 8*s, p)
+                canvas.drawLine(9*s, 12*s, 15*s, 12*s, p)
+            }
+            ICON_DB -> {
+                rect.set(4*s, 4*s, 20*s, 9*s)
+                canvas.drawOval(rect, p)
+                canvas.drawLine(4*s, 6.5f*s, 4*s, 17.5f*s, p)
+                canvas.drawLine(20*s, 6.5f*s, 20*s, 17.5f*s, p)
+                rect.set(4*s, 10*s, 20*s, 15*s)
+                canvas.drawArc(rect, 0f, 180f, false, p)
+                rect.set(4*s, 15*s, 20*s, 20*s)
+                canvas.drawArc(rect, 0f, 180f, false, p)
+            }
+            ICON_BELL -> {
+                rect.set(6*s, 4*s, 18*s, 16*s)
+                canvas.drawArc(rect, 180f, 180f, false, p)
+                canvas.drawLine(6*s, 10*s, 4.5f*s, 17*s, p)
+                canvas.drawLine(18*s, 10*s, 19.5f*s, 17*s, p)
+                canvas.drawLine(4*s, 17*s, 20*s, 17*s, p)
+                canvas.drawLine(10*s, 20*s, 14*s, 20*s, p)
+            }
+            ICON_GLOBE -> {
+                canvas.drawCircle(12*s, 12*s, 9*s, p)
+                canvas.drawLine(3*s, 12*s, 21*s, 12*s, p)
+                rect.set(8*s, 3*s, 16*s, 21*s)
+                canvas.drawOval(rect, p)
+            }
+            ICON_NET -> {
+                canvas.drawCircle(12*s, 12*s, 3*s, p)
+                canvas.drawLine(12*s, 3*s, 12*s, 7*s, p)
+                canvas.drawLine(12*s, 17*s, 12*s, 21*s, p)
+                canvas.drawLine(3*s, 12*s, 7*s, 12*s, p)
+                canvas.drawLine(17*s, 12*s, 21*s, 12*s, p)
+            }
+            ICON_INFO -> {
+                canvas.drawCircle(12*s, 12*s, 9*s, p)
+                canvas.drawLine(12*s, 11*s, 12*s, 16.5f*s, p)
+                canvas.drawLine(12*s, 7.5f*s, 12*s, 8.2f*s, p)
+            }
+            ICON_BACK -> {
+                canvas.drawLine(15*s, 5*s, 8*s, 12*s, p)
+                canvas.drawLine(8*s, 12*s, 15*s, 19*s, p)
+            }
         }
     }
 }

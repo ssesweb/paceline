@@ -6,23 +6,25 @@
 <title>PaceLine</title>
 <style>
   :root {
-    --bg: #0F0F12;
-    --surface: #18181F;
-    --elevated: #252530;
-    --stroke: #2A2A35;
-    --divider: #1F1F28;
-    --nav-bg: #131319;
-    --text: #FFFFFF;
-    --muted: #9A9AA8;
-    --dim: #7D7D8C;
+    --bg: #141312;
+    --surface: #1D1B19;
+    --elevated: #2A2623;
+    --pill: #3B3430;
+    --stroke: #2C2825;
+    --divider: #262321;
+    --nav-bg: #1D1A18;
+    --text: #F0ECE6;
+    --icon: #CFCBC6;
+    --muted: #9B958E;
+    --dim: #7C7770;
     --green: #0EBC5F;
-    --green-bg: #13231A;
+    --green-bg: #142219;
     --green-badge: #1B3626;
     --amber: #F5B841;
-    --amber-bg: #272013;
+    --amber-bg: #261F13;
     --amber-badge: #3B301B;
     --red: #FF6B66;
-    --red-bg: #2B1517;
+    --red-bg: #2A1617;
     --red-badge: #421E21;
     --blue: #5B9BF0;
     --blue-bg: #131E2D;
@@ -30,13 +32,14 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-user-select: none; user-select: none; }
   html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans", "Microsoft YaHei", sans-serif; font-size: 14px; overflow: hidden; }
-  .shell { display: flex; flex-direction: column; height: 100vh; }
-  .content { flex: 1; overflow-y: auto; padding: 26px 20px 20px; }
-  .tab { display: none; }
+  .shell { display: flex; flex-direction: column; height: 100vh; background: var(--bg); }
+  .content { flex: 1; overflow-y: auto; }
+  .tab { display: none; min-height: 100%; }
   .tab.active { display: block; }
+  .pad-page { padding: 26px 20px 20px; }
   .tnum { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
 
-  .header-title { font-size: 22px; font-weight: 500; }
+  .header-title { font-size: 22px; font-weight: 400; color: var(--text); }
   .header-sub { font-size: 12px; color: var(--muted); margin-top: 2px; margin-bottom: 20px; }
 
   .card { background: var(--surface); border-radius: 20px; padding: 14px 16px; margin-bottom: 12px; }
@@ -46,7 +49,7 @@
   .live-card.state-alert { background: var(--red-bg); }
   .live-card.state-slow { background: var(--blue-bg); }
 
-  .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 96px; padding: 5px 14px; border-radius: 999px; font-size: 13px; background: var(--stroke); color: #D8D8E6; }
+  .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 96px; padding: 5px 14px; border-radius: 999px; font-size: 13px; background: var(--stroke); color: var(--text); }
   .badge.ready, .badge.comfort { background: var(--green-badge); color: var(--green); }
   .badge.fast, .badge.need-model { background: var(--amber-badge); color: var(--amber); }
   .badge.alert, .badge.error { background: var(--red-badge); color: var(--red); }
@@ -62,21 +65,22 @@
   .zone-label { font-size: 12px; color: var(--dim); }
 
   .meta-row { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; font-size: 13px; }
-  .meta-item { min-width: 112px; text-align: center; color: #C7C7D4; }
+  .meta-item { min-width: 112px; text-align: center; color: #C7C2BC; }
   .meta-item.dim { color: var(--dim); }
   .meta-sep { width: 1px; height: 14px; background: var(--stroke); }
 
-  .tx-text { font-size: 14px; line-height: 1.45; color: #D8D8E6; height: 42px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .tx-text { font-size: 14px; line-height: 1.45; color: #D8D3CC; height: 42px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .progress { width: 100%; height: 6px; border-radius: 999px; background: var(--stroke); margin-top: 8px; overflow: hidden; display: none; }
   .progress-bar { height: 100%; width: 0%; background: var(--green); transition: width 120ms linear; }
 
   .btn-primary { width: 100%; height: 50px; border: none; border-radius: 999px; font-size: 16px; font-weight: 500; background: var(--text); color: var(--bg); cursor: pointer; margin-top: 6px; }
-  .btn-primary:disabled { background: #4F525C; cursor: default; }
-  .btn-primary.stop { background: var(--red); color: var(--text); }
-  .btn-sm { border: none; border-radius: 999px; padding: 6px 14px; font-size: 12px; font-weight: 500; cursor: pointer; background: var(--elevated); color: #D8D8E6; }
+  .btn-primary:disabled { background: #4F4B47; color: var(--muted); cursor: default; }
+  .btn-primary.stop { background: var(--red); color: #FFFFFF; }
+  .btn-sm { border: none; border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 500; cursor: pointer; background: var(--elevated); color: var(--text); }
   .btn-sm.active, .btn-sm.white { background: var(--text); color: var(--bg); }
-  .btn-sm.green { background: var(--green); color: var(--bg); width: 100%; height: 38px; margin-top: 10px; }
+  .btn-sm.green { background: var(--green); color: var(--bg); width: 100%; height: 42px; margin-top: 12px; }
 
+  /* Stats */
   .stats-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
   .metric-card { background: var(--surface); border-radius: 20px; padding: 14px 16px; }
@@ -89,38 +93,66 @@
   .sess-sub { font-size: 12px; color: var(--dim); margin-top: 4px; }
   .empty { font-size: 13px; color: var(--dim); padding: 6px 2px; }
 
-  .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .row-title { font-size: 15px; color: var(--text); }
-  .row-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-  .upd-status { font-size: 13px; color: var(--muted); margin-top: 8px; display: none; }
-  .upd-notes { font-size: 12px; color: var(--dim); margin-top: 6px; white-space: pre-wrap; display: none; }
+  /* FlClash Material 3 two-level flat Settings UI */
+  .m3-topbar { display: flex; align-items: center; gap: 14px; padding: 18px 20px 14px; min-height: 60px; }
+  .m3-topbar-title { font-size: 22px; font-weight: 400; color: var(--text); }
+  .m3-sub-topbar-title { font-size: 20px; font-weight: 400; color: var(--text); }
+  .m3-back { width: 34px; height: 34px; border: none; border-radius: 999px; background: transparent; color: var(--text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; margin-left: -6px; }
+  .m3-back:hover { background: var(--surface); }
 
-  .slider-lbl { font-size: 13px; color: #D8D8E6; margin-bottom: 4px; }
+  .m3-sec { font-size: 13px; font-weight: 400; color: var(--muted); padding: 16px 20px 8px; }
+  .m3-row { display: flex; align-items: center; gap: 20px; padding: 15px 20px; min-height: 68px; border-bottom: 1px solid var(--divider); cursor: pointer; transition: background 100ms ease; }
+  .m3-row:hover { background: #1B1917; }
+  .m3-row.static { cursor: default; }
+  .m3-row.static:hover { background: transparent; }
+  .m3-row-icon { width: 24px; height: 24px; flex: 0 0 24px; color: var(--icon); display: flex; align-items: center; justify-content: center; }
+  .m3-row-body { flex: 1; min-width: 0; }
+  .m3-row-title { font-size: 16px; font-weight: 400; color: var(--text); line-height: 1.3; }
+  .m3-row-sub { font-size: 13px; font-weight: 400; color: var(--muted); margin-top: 3px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m3-row-sub.wrap { white-space: pre-line; overflow: visible; }
+
+  .subpage { display: none; min-height: 100%; }
+  .subpage.active { display: block; }
+  .sub-body { padding: 4px 20px 28px; }
+
+  .m3-ctrl-block { padding: 16px 0; border-bottom: 1px solid var(--divider); }
+  .m3-ctrl-block:last-child { border-bottom: none; }
+  .m3-ctrl-title { font-size: 15px; color: var(--text); margin-bottom: 8px; }
+  .m3-ctrl-sub { font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 10px; white-space: pre-line; }
+  .slider-lbl { font-size: 14px; color: var(--text); margin-bottom: 6px; }
   .slider-lbl.blue { color: var(--blue); }
-  input[type="range"] { width: 100%; accent-color: #FFFFFF; margin: 4px 0 8px; }
-  .pill-row { display: flex; gap: 8px; margin-bottom: 12px; }
-  .pill-row .btn-sm { flex: 1; height: 34px; }
-  .check-row { display: flex; align-items: center; gap: 8px; margin: 6px 0 8px; font-size: 14px; color: #D6D6E2; cursor: pointer; }
-  .check-row input { width: 16px; height: 16px; accent-color: #FFFFFF; }
-  .footer { text-align: center; font-size: 12px; color: var(--dim); margin-top: 14px; }
-  .footer a { color: var(--muted); text-decoration: none; cursor: pointer; }
+  input[type="range"] { width: 100%; accent-color: #F0ECE6; margin: 6px 0 12px; }
+  .pill-row { display: flex; gap: 8px; margin-bottom: 6px; }
+  .pill-row .btn-sm { flex: 1; height: 36px; }
 
-  .nav-bar { display: flex; background: var(--nav-bg); border-top: 1px solid var(--divider); padding: 6px 8px 12px; gap: 6px; }
-  .nav-btn { flex: 1; border: none; background: transparent; color: var(--muted); font-size: 14px; padding: 10px 8px; border-radius: 14px; cursor: pointer; }
-  .nav-btn.active { background: var(--elevated); color: var(--text); font-weight: 600; }
+  .m3-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--divider); cursor: pointer; }
+  .m3-switch-row input { width: 20px; height: 20px; accent-color: var(--text); cursor: pointer; }
+  .m3-radio-row { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--divider); cursor: pointer; }
+  .m3-radio-row:hover { background: #1B1917; }
+  .m3-radio-dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted); display: flex; align-items: center; justify-content: center; flex: 0 0 20px; }
+  .m3-radio-row.selected .m3-radio-dot { border-color: var(--text); }
+  .m3-radio-row.selected .m3-radio-dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--text); }
 
-  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; align-items: center; justify-content: center; padding: 20px; }
-  .modal-backdrop.open { display: flex; }
-  .modal { background: var(--surface); border: 1px solid var(--stroke); border-radius: 20px; padding: 18px; max-width: 340px; width: 100%; }
-  .modal h3 { font-size: 16px; font-weight: 500; margin-bottom: 10px; }
-  .modal p { font-size: 13px; color: #D8D8E6; line-height: 1.55; white-space: pre-line; margin-bottom: 14px; }
+  .upd-status { font-size: 14px; color: var(--muted); margin-top: 4px; }
+  .upd-notes { font-size: 13px; color: var(--muted); margin-top: 10px; white-space: pre-wrap; line-height: 1.5; }
+  .guide-text { font-size: 14px; color: var(--text); line-height: 1.7; white-space: pre-line; padding-top: 6px; }
+  .link-text { color: var(--blue); text-decoration: none; cursor: pointer; }
+
+  /* Material 3 Pill Bottom Nav */
+  .nav-bar { display: flex; background: var(--nav-bg); border-top: 1px solid var(--divider); padding: 8px 8px 12px; gap: 4px; }
+  .nav-bar.hidden { display: none; }
+  .nav-btn { flex: 1; border: none; background: transparent; color: var(--muted); font-size: 12px; padding: 2px 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .nav-pill { width: 64px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; transition: background 120ms ease; }
+  .nav-btn.active .nav-pill { background: var(--pill); color: var(--text); }
+  .nav-btn.active { color: var(--text); }
+  .nav-btn svg { width: 20px; height: 20px; }
 </style>
 </head>
 <body>
 <div class="shell">
-  <div class="content">
+  <div class="content" id="scroll-root">
     <!-- STATS TAB -->
-    <div id="tab-stats" class="tab">
+    <div id="tab-stats" class="tab pad-page">
       <div class="stats-head">
         <div class="header-title" id="t-stats-title"></div>
         <button class="btn-sm" id="btn-clear-stats"></button>
@@ -137,7 +169,7 @@
     </div>
 
     <!-- LIVE TAB (default) -->
-    <div id="tab-live" class="tab active">
+    <div id="tab-live" class="tab pad-page active">
       <div class="header-title">PaceLine</div>
       <div class="header-sub" id="t-header-sub"></div>
 
@@ -169,79 +201,203 @@
       <button class="btn-primary" id="btn-toggle"></button>
     </div>
 
-    <!-- ME TAB -->
+    <!-- ME TAB (Two-level FlClash M3 list) -->
     <div id="tab-me" class="tab">
-      <div class="header-title">PaceLine</div>
-      <div class="header-sub tnum" id="me-version"></div>
-
-      <div class="card">
-        <div class="row-between">
-          <div class="row-title" id="t-upd-title"></div>
-          <button class="btn-sm white" id="btn-check-upd"></button>
-        </div>
-        <div class="upd-status" id="upd-status"></div>
-        <div class="upd-notes" id="upd-notes"></div>
-        <button class="btn-sm green" id="btn-open-rel" style="display:none;"></button>
+      <div class="m3-topbar">
+        <div class="m3-topbar-title" id="t-me-title"></div>
       </div>
 
-      <div class="card row-between" id="btn-guide" style="cursor:pointer;">
-        <div class="row-title" id="t-guide-title"></div>
-        <div class="row-sub" id="t-guide-open"></div>
+      <div class="m3-sec" id="t-sec-more"></div>
+      <div class="m3-row" data-sub="updates">
+        <div class="m3-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg></div>
+        <div class="m3-row-body">
+          <div class="m3-row-title" id="t-row-upd"></div>
+          <div class="m3-row-sub tnum" id="sub-upd"></div>
+        </div>
+      </div>
+      <div class="m3-row" data-sub="guide">
+        <div class="m3-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+        <div class="m3-row-body">
+          <div class="m3-row-title" id="t-row-guide"></div>
+          <div class="m3-row-sub" id="sub-guide"></div>
+        </div>
+      </div>
+      <div class="m3-row" data-sub="model">
+        <div class="m3-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div>
+        <div class="m3-row-body">
+          <div class="m3-row-title" id="t-row-model"></div>
+          <div class="m3-row-sub tnum" id="sub-model"></div>
+        </div>
       </div>
 
-      <div class="card row-between">
-        <div>
-          <div class="row-title" id="t-model-title"></div>
-          <div class="row-sub tnum" id="me-model-status"></div>
+      <div class="m3-sec" id="t-sec-settings"></div>
+      <div class="m3-row" data-sub="thresholds">
+        <div class="m3-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></div>
+        <div class="m3-row-body">
+          <div class="m3-row-title" id="t-row-thresholds"></div>
+          <div class="m3-row-sub tnum" id="sub-thresholds"></div>
         </div>
-        <button class="btn-sm" id="btn-redownload"></button>
       </div>
-
-      <div class="card">
-        <div class="row-title" style="margin-bottom:10px;" id="t-cfg-title"></div>
-        <div class="slider-lbl tnum" id="lbl-fast"></div>
-        <input type="range" id="seek-fast" min="120" max="340" value="220" />
-        <div class="pill-row">
-          <button class="btn-sm" data-preset="180">180</button>
-          <button class="btn-sm" data-preset="220">220</button>
-          <button class="btn-sm" data-preset="260">260</button>
+      <div class="m3-row" data-sub="alerts">
+        <div class="m3-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
+        <div class="m3-row-body">
+          <div class="m3-row-title" id="t-row-alerts"></div>
+          <div class="m3-row-sub" id="sub-alerts"></div>
         </div>
+      </div>
+      <div class="m3-row" data-sub="language">
+        <div class="m3-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+        <div class="m3-row-body">
+          <div class="m3-row-title" id="t-row-lang"></div>
+          <div class="m3-row-sub" id="sub-lang"></div>
+        </div>
+      </div>
+      <div class="m3-row" data-sub="network">
+        <div class="m3-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="M12 18v4"/><path d="m4.93 4.93 2.83 2.83"/><path d="m16.24 16.24 2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><path d="m4.93 19.07 2.83-2.83"/><path d="m16.24 7.76 2.83-2.83"/></svg></div>
+        <div class="m3-row-body">
+          <div class="m3-row-title" id="t-row-net"></div>
+          <div class="m3-row-sub" id="sub-net"></div>
+        </div>
+      </div>
+      <div class="m3-row" data-sub="about">
+        <div class="m3-row-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></div>
+        <div class="m3-row-body">
+          <div class="m3-row-title" id="t-row-about"></div>
+          <div class="m3-row-sub" id="sub-about"></div>
+        </div>
+      </div>
+    </div>
 
-        <label class="check-row"><input type="checkbox" id="chk-slow" /><span id="t-slow-toggle"></span></label>
-        <div id="slow-wrap" style="display:none;">
+    <!-- SECONDARY SUB-PAGES (← Title) -->
+    <div id="sub-updates" class="subpage">
+      <div class="m3-topbar">
+        <button class="m3-back" data-back><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="m3-sub-topbar-title" id="t-sub-upd-title"></div>
+      </div>
+      <div class="sub-body">
+        <div class="m3-ctrl-block">
+          <div class="m3-ctrl-title tnum" id="me-version"></div>
+          <div class="upd-status" id="upd-status"></div>
+          <div class="upd-notes" id="upd-notes"></div>
+          <div style="margin-top:14px;">
+            <button class="btn-sm white" id="btn-check-upd" style="width:100%;height:42px;"></button>
+          </div>
+          <button class="btn-sm green" id="btn-open-rel" style="display:none;"></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="sub-guide" class="subpage">
+      <div class="m3-topbar">
+        <button class="m3-back" data-back><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="m3-sub-topbar-title" id="t-sub-guide-title"></div>
+      </div>
+      <div class="sub-body">
+        <div class="guide-text" id="t-guide-body"></div>
+      </div>
+    </div>
+
+    <div id="sub-model" class="subpage">
+      <div class="m3-topbar">
+        <button class="m3-back" data-back><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="m3-sub-topbar-title" id="t-sub-model-title"></div>
+      </div>
+      <div class="sub-body">
+        <div class="m3-ctrl-block">
+          <div class="m3-ctrl-title" id="t-model-name">streaming-zipformer-zh-14M int8</div>
+          <div class="m3-ctrl-sub tnum" id="me-model-status"></div>
+          <button class="btn-sm white" id="btn-redownload" style="width:100%;height:42px;"></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="sub-thresholds" class="subpage">
+      <div class="m3-topbar">
+        <button class="m3-back" data-back><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="m3-sub-topbar-title" id="t-sub-thresholds-title"></div>
+      </div>
+      <div class="sub-body">
+        <div class="m3-ctrl-block">
+          <div class="slider-lbl tnum" id="lbl-fast"></div>
+          <input type="range" id="seek-fast" min="120" max="340" value="220" />
+          <div class="pill-row">
+            <button class="btn-sm" data-preset="180">180</button>
+            <button class="btn-sm" data-preset="220">220</button>
+            <button class="btn-sm" data-preset="260">260</button>
+          </div>
+        </div>
+        <label class="m3-switch-row">
+          <span class="m3-row-title" id="t-slow-toggle"></span>
+          <input type="checkbox" id="chk-slow" />
+        </label>
+        <div class="m3-ctrl-block" id="slow-wrap" style="display:none;">
           <div class="slider-lbl blue tnum" id="lbl-slow"></div>
           <input type="range" id="seek-slow" min="80" max="240" value="160" />
         </div>
-
-        <label class="check-row"><input type="checkbox" id="chk-sound" /><span id="t-opt-sound"></span></label>
-
-        <div class="row-sub" style="margin:6px 0;" id="t-mirror-lbl"></div>
-        <div class="pill-row" style="margin-bottom:0;">
-          <button class="btn-sm" data-mirror="auto" id="m-auto"></button>
-          <button class="btn-sm" data-mirror="direct" id="m-direct"></button>
-          <button class="btn-sm" data-mirror="mirror" id="m-mirror"></button>
-        </div>
       </div>
+    </div>
 
-      <div class="footer">
-        <div>Apache-2.0 · © 2026 Tong Li (QuietPhoenix)</div>
-        <div style="margin-top:4px;"><a id="lnk-repo">github.com/ssesweb/paceline</a></div>
+    <div id="sub-alerts" class="subpage">
+      <div class="m3-topbar">
+        <button class="m3-back" data-back><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="m3-sub-topbar-title" id="t-sub-alerts-title"></div>
+      </div>
+      <div class="sub-body">
+        <label class="m3-switch-row">
+          <div>
+            <div class="m3-row-title" id="t-opt-sound"></div>
+            <div class="m3-row-sub" id="t-opt-sound-sub"></div>
+          </div>
+          <input type="checkbox" id="chk-sound" />
+        </label>
+      </div>
+    </div>
+
+    <div id="sub-language" class="subpage">
+      <div class="m3-topbar">
+        <button class="m3-back" data-back><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="m3-sub-topbar-title" id="t-sub-lang-title"></div>
+      </div>
+      <div id="lang-options"></div>
+    </div>
+
+    <div id="sub-network" class="subpage">
+      <div class="m3-topbar">
+        <button class="m3-back" data-back><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="m3-sub-topbar-title" id="t-sub-net-title"></div>
+      </div>
+      <div id="mirror-options"></div>
+    </div>
+
+    <div id="sub-about" class="subpage">
+      <div class="m3-topbar">
+        <button class="m3-back" data-back><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+        <div class="m3-sub-topbar-title" id="t-sub-about-title"></div>
+      </div>
+      <div class="sub-body">
+        <div class="m3-ctrl-block">
+          <div class="m3-ctrl-title">PaceLine</div>
+          <div class="m3-ctrl-sub">Apache-2.0 · © 2026 Tong Li (QuietPhoenix)</div>
+          <div class="m3-ctrl-sub"><a class="link-text" id="lnk-repo">github.com/ssesweb/paceline</a></div>
+        </div>
       </div>
     </div>
   </div>
 
-  <div class="nav-bar">
-    <button class="nav-btn" data-tab="stats" id="nav-stats"></button>
-    <button class="nav-btn active" data-tab="live" id="nav-live"></button>
-    <button class="nav-btn" data-tab="me" id="nav-me"></button>
-  </div>
-</div>
-
-<div class="modal-backdrop" id="guide-modal">
-  <div class="modal">
-    <h3 id="t-guide-modal-title"></h3>
-    <p id="t-guide-body"></p>
-    <button class="btn-sm white" style="width:100%;height:36px;" id="btn-close-guide">OK</button>
+  <!-- Material 3 Pill Bottom Nav -->
+  <div class="nav-bar" id="nav-bar">
+    <button class="nav-btn" data-tab="stats" id="nav-stats">
+      <div class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/></svg></div>
+      <span id="nav-stats-lbl"></span>
+    </button>
+    <button class="nav-btn active" data-tab="live" id="nav-live">
+      <div class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></div>
+      <span id="nav-live-lbl"></span>
+    </button>
+    <button class="nav-btn" data-tab="me" id="nav-me">
+      <div class="nav-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
+      <span id="nav-me-lbl"></span>
+    </button>
   </div>
 </div>
 
@@ -264,16 +420,22 @@ const I18N = {
     sRecent: "Recent sessions", sEmpty: "No sessions recorded yet.",
     rowTop: (a, p, z) => `${a} avg · ${p} peak · ${z}% zone`,
     rowSub: (t, f, s) => `${Math.round(t)}s · Fast ${f} · Slow ${s}`,
-    updTitle: "Updates", updCheck: "Check for updates", updChecking: "Checking…",
+    secMore: "More", secSettings: "Settings",
+    updTitle: "Check Updates", updCheck: "Check for updates", updChecking: "Checking…",
     updLatest: (tag, r) => `Up to date (${tag}) · ${r}`,
     updAvail: (tag, r) => `New version ${tag} · ${r}`,
-    updOpen: "Open release page",
-    updFail: (e) => `Check failed: ${e}`,
-    guideTitle: "Usage guide", guideOpen: "View",
+    updOpen: "Open release page", updFail: (e) => `Check failed: ${e}`,
+    guideTitle: "Usage Guide", guideSub: "Algorithm, alerts, and local ASR notes",
     guideBody: "1. Active-speech EMA (τ=2.0s) skips pauses >350ms so natural breathing does not distort pace.\n\n2. Fast alert triggers after 360ms above limit + 15 CPM; clears at or below limit.\n\n3. Optional slow-pace cue only evaluates during continuous speech ≥1.2s with a 2.5s debounce.\n\n4. All audio and ASR run 100% locally via Silero VAD + streaming-zipformer-zh-14M.",
-    modelTitle: "Offline model", modelMissing: "Not downloaded (~25 MB)", modelReady: (m) => `Cached · ${m.toFixed(1)} MB`, modelRedl: "Redownload",
-    cfgTitle: "Pace settings", fastFmt: (v) => `Fast limit: ${v} CPM`, slowToggle: "Slow-pace cue (optional)", slowFmt: (v) => `Slow limit: ${v} CPM`,
-    optSound: "Sound alert", mirrorLbl: "Download route", mAuto: "Auto", mDirect: "Direct", mMirror: "Mirror",
+    modelTitle: "Model Management", modelMissing: "Not downloaded (~25 MB)", modelReady: (m) => `Cached · ${m.toFixed(1)} MB`, modelRedl: "Redownload model",
+    thresholdsTitle: "Pace Thresholds", thresholdsSub: (f, se, sl) => `Fast ${f} · ${se ? `Slow ${sl}` : "Slow off"}`,
+    fastFmt: (v) => `Fast limit: ${v} CPM`, slowToggle: "Slow-pace cue (optional)", slowFmt: (v) => `Slow limit: ${v} CPM`,
+    alertsTitle: "Alerts", alertsSub: (snd) => snd ? "Sound on" : "Sound off",
+    optSound: "Sound alert", optSoundSub: "Short tone when speaking too fast or slow",
+    langTitle: "Language", langDefault: "Default",
+    netTitle: "Network & Mirrors", mAuto: "Auto race", mDirect: "Direct GitHub", mMirror: "Mirror CDN",
+    mAutoSub: "Test direct and mirror endpoints automatically", mDirectSub: "Connect directly to github.com", mMirrorSub: "Prefer ghproxy mirror CDN",
+    aboutTitle: "About", aboutSub: "Apache-2.0 · PaceLine",
   },
   zh: {
     sub: "离线 · Silero VAD + zh-14M int8",
@@ -292,16 +454,22 @@ const I18N = {
     sRecent: "最近记录", sEmpty: "暂无记录",
     rowTop: (a, p, z) => `均 ${a} · 峰 ${p} · 区间 ${z}%`,
     rowSub: (t, f, s) => `${Math.round(t)}s · 过快 ${f} · 过慢 ${s}`,
+    secMore: "更多", secSettings: "设置",
     updTitle: "检查更新", updCheck: "检查更新", updChecking: "检查中…",
     updLatest: (tag, r) => `已是最新版本 (${tag}) · ${r}`,
     updAvail: (tag, r) => `发现新版本 ${tag} · ${r}`,
-    updOpen: "打开下载页",
-    updFail: (e) => `检查失败：${e}`,
-    guideTitle: "使用说明", guideOpen: "查看",
+    updOpen: "打开下载页", updFail: (e) => `检查失败：${e}`,
+    guideTitle: "使用说明", guideSub: "查看算法参数、提醒规则与离线说明",
     guideBody: "1. 采用有效发声 EMA（τ=2.0s），自动剔除 >350ms 停顿，正常换气不拉低语速。\n\n2. 过快提醒：连续 360ms 超过上限 +15 字/分触发，回落至上限内解除。\n\n3. 过慢提示（可选）：仅在连续发声 ≥1.2s 时评估，持续偏慢 2.5s 后柔和提示，停顿不误报。\n\n4. 语音与识别 100% 本地离线运行（Silero VAD + zh-14M int8）。",
-    modelTitle: "离线模型", modelMissing: "未下载（~25 MB）", modelReady: (m) => `已缓存 · ${m.toFixed(1)} MB`, modelRedl: "重新下载",
-    cfgTitle: "语速设置", fastFmt: (v) => `快限：${v} 字/分`, slowToggle: "慢速提醒（可选）", slowFmt: (v) => `慢限：${v} 字/分`,
-    optSound: "提示音", mirrorLbl: "下载线路", mAuto: "自动", mDirect: "直连", mMirror: "镜像",
+    modelTitle: "模型管理", modelMissing: "未下载（~25 MB）", modelReady: (m) => `已缓存 · ${m.toFixed(1)} MB`, modelRedl: "重新下载模型",
+    thresholdsTitle: "语速阈值", thresholdsSub: (f, se, sl) => `上限 ${f} · ${se ? `慢速 ${sl}` : "慢速关"}`,
+    fastFmt: (v) => `快限：${v} 字/分`, slowToggle: "慢速提醒（可选）", slowFmt: (v) => `慢限：${v} 字/分`,
+    alertsTitle: "提醒方式", alertsSub: (snd) => snd ? "提示音开" : "提示音关",
+    optSound: "提示音", optSoundSub: "过快或过慢时播放短促提示音",
+    langTitle: "语言", langDefault: "默认",
+    netTitle: "网络与加速", mAuto: "自动竞速", mDirect: "直连 GitHub", mMirror: "镜像加速",
+    mAutoSub: "自动测试直连与镜像节点", mDirectSub: "直接连接 github.com", mMirrorSub: "优先使用 ghproxy 镜像加速",
+    aboutTitle: "关于", aboutSub: "Apache-2.0 · PaceLine",
   },
   "zh-Hant": {
     sub: "離線 · Silero VAD + zh-14M int8",
@@ -320,20 +488,26 @@ const I18N = {
     sRecent: "最近紀錄", sEmpty: "尚無紀錄",
     rowTop: (a, p, z) => `均 ${a} · 峰 ${p} · 區間 ${z}%`,
     rowSub: (t, f, s) => `${Math.round(t)}s · 過快 ${f} · 過慢 ${s}`,
+    secMore: "更多", secSettings: "設定",
     updTitle: "檢查更新", updCheck: "檢查更新", updChecking: "檢查中…",
     updLatest: (tag, r) => `已是最新版本 (${tag}) · ${r}`,
     updAvail: (tag, r) => `發現新版本 ${tag} · ${r}`,
-    updOpen: "開啟下載頁",
-    updFail: (e) => `檢查失敗：${e}`,
-    guideTitle: "使用說明", guideOpen: "查看",
+    updOpen: "開啟下載頁", updFail: (e) => `檢查失敗：${e}`,
+    guideTitle: "使用說明", guideSub: "檢視演算法參數、提醒規則與離線說明",
     guideBody: "1. 採用有效發聲 EMA（τ=2.0s），自動排除 >350ms 停頓。\n\n2. 過快提醒：連續 360ms 超過上限 +15 字/分觸發，回落至上限內解除。\n\n3. 過慢提示（可選）：僅於連續發聲 ≥1.2s 時評估，持續偏慢 2.5s 後柔和提示。\n\n4. 語音與辨識 100% 本機離線執行。",
-    modelTitle: "離線模型", modelMissing: "尚未下載（~25 MB）", modelReady: (m) => `已快取 · ${m.toFixed(1)} MB`, modelRedl: "重新下載",
-    cfgTitle: "語速設定", fastFmt: (v) => `快限：${v} 字/分`, slowToggle: "慢速提醒（可選）", slowFmt: (v) => `慢限：${v} 字/分`,
-    optSound: "提示音", mirrorLbl: "下載線路", mAuto: "自動", mDirect: "直連", mMirror: "鏡像",
+    modelTitle: "模型管理", modelMissing: "尚未下載（~25 MB）", modelReady: (m) => `已快取 · ${m.toFixed(1)} MB`, modelRedl: "重新下載模型",
+    thresholdsTitle: "語速閾值", thresholdsSub: (f, se, sl) => `上限 ${f} · ${se ? `慢速 ${sl}` : "慢速關"}`,
+    fastFmt: (v) => `快限：${v} 字/分`, slowToggle: "慢速提醒（可選）", slowFmt: (v) => `慢限：${v} 字/分`,
+    alertsTitle: "提醒方式", alertsSub: (snd) => snd ? "提示音開" : "提示音關",
+    optSound: "提示音", optSoundSub: "過快或過慢時播放提示音",
+    langTitle: "語言", langDefault: "預設",
+    netTitle: "網路與加速", mAuto: "自動競速", mDirect: "直連 GitHub", mMirror: "鏡像加速",
+    mAutoSub: "自動測試直連與鏡像節點", mDirectSub: "直接連線 github.com", mMirrorSub: "優先使用 ghproxy 鏡像加速",
+    aboutTitle: "關於", aboutSub: "Apache-2.0 · PaceLine",
   },
   ja: {
     sub: "オフライン · Silero VAD + zh-14M int8",
-    tabStats: "統計", tabLive: "計測", tabMe: "設定",
+    tabStats: "統計", tabLive: "計測", tabMe: "我",
     rateSub: "字/分 · EMA τ=2.0s",
     needModel: "モデル未取得", ready: "準備完了", waiting: "待機中", sampling: "計算中…",
     slow: "やや遅い", comfort: "快適", fast: "やや速い", alert: "速すぎます", error: "エラー",
@@ -348,45 +522,74 @@ const I18N = {
     sRecent: "履歴", sEmpty: "履歴はありません",
     rowTop: (a, p, z) => `平均 ${a} · 最大 ${p} · 適正 ${z}%`,
     rowSub: (t, f, s) => `${Math.round(t)}s · 速い ${f} · 遅い ${s}`,
-    updTitle: "アップデート", updCheck: "更新を確認", updChecking: "確認中…",
+    secMore: "その他", secSettings: "設定",
+    updTitle: "更新を確認", updCheck: "更新を確認", updChecking: "確認中…",
     updLatest: (tag, r) => `最新です (${tag}) · ${r}`,
     updAvail: (tag, r) => `新バージョン ${tag} · ${r}`,
-    updOpen: "リリースを開く",
-    updFail: (e) => `確認失敗：${e}`,
-    guideTitle: "使い方", guideOpen: "表示",
+    updOpen: "リリースを開く", updFail: (e) => `確認失敗：${e}`,
+    guideTitle: "使い方", guideSub: "アルゴリズムと通知ルールの確認",
     guideBody: "1. 発話区間 EMA（τ=2.0s）は 350ms 以上の無音を除外します。\n\n2. 速すぎ通知は上限 +15 字/分を 360ms 継続で発動します。\n\n3. 遅すぎ通知（任意）は連続発話 1.2s 以上かつ 2.5s 継続時のみ控えめに通知します。\n\n4. 処理はすべて端末内オフラインで動作します。",
-    modelTitle: "オフラインモデル", modelMissing: "未取得 (~25 MB)", modelReady: (m) => `保存済 · ${m.toFixed(1)} MB`, modelRedl: "再取得",
-    cfgTitle: "話速設定", fastFmt: (v) => `上限：${v} 字/分`, slowToggle: "低速通知（任意）", slowFmt: (v) => `下限：${v} 字/分`,
-    optSound: "通知音", mirrorLbl: "取得経路", mAuto: "自動", mDirect: "直接", mMirror: "ミラー",
+    modelTitle: "モデル管理", modelMissing: "未取得 (~25 MB)", modelReady: (m) => `保存済 · ${m.toFixed(1)} MB`, modelRedl: "モデルを再取得",
+    thresholdsTitle: "話速のしきい値", thresholdsSub: (f, se, sl) => `上限 ${f} · ${se ? `低速 ${sl}` : "低速オフ"}`,
+    fastFmt: (v) => `上限：${v} 字/分`, slowToggle: "低速通知（任意）", slowFmt: (v) => `下限：${v} 字/分`,
+    alertsTitle: "通知方法", alertsSub: (snd) => snd ? "通知音オン" : "通知音オフ",
+    optSound: "通知音", optSoundSub: "速すぎ・遅すぎ時に短い音を鳴らす",
+    langTitle: "言語", langDefault: "デフォルト",
+    netTitle: "ネットワークと加速", mAuto: "自動選択", mDirect: "GitHub 直接", mMirror: "ミラー CDN",
+    mAutoSub: "直接接続とミラーを自動判定", mDirectSub: "github.com に直接接続", mMirrorSub: "ghproxy ミラーを優先使用",
+    aboutTitle: "情報", aboutSub: "Apache-2.0 · PaceLine",
   },
 };
 
-function detectLang() {
+function detectSysLang() {
   const raw = (navigator.language || "en").toLowerCase();
   if (raw.includes("zh-tw") || raw.includes("zh-hk") || raw.includes("zh-hant")) return "zh-Hant";
   if (raw.startsWith("zh")) return "zh";
   if (raw.startsWith("ja")) return "ja";
   return "en";
 }
-const T = I18N[detectLang()];
+
+let langMode = localStorage.getItem("paceline_lang") || "system";
+let T = I18N[langMode === "system" ? detectSysLang() : langMode] || I18N.en;
 const { invoke } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
 
 const $ = (id) => document.getElementById(id);
 let settings = { fast_limit: 220, slow_enabled: false, slow_limit: 160, sound_enabled: true, mirror_mode: "auto" };
 let modelReady = false;
+let modelSizeMb = 0;
 let running = false;
+let appVersion = "0.4.0";
 let lastReleaseUrl = "";
+let activeSub = null;
+
+function langLabel(mode) {
+  if (mode === "system") return T.langDefault;
+  if (mode === "en") return "English";
+  if (mode === "zh") return "简体中文";
+  if (mode === "zh-Hant") return "繁體中文";
+  if (mode === "ja") return "日本語";
+  return T.langDefault;
+}
+
+function mirrorLabel(mode) {
+  if (mode === "direct") return T.mDirect;
+  if (mode === "mirror") return T.mMirror;
+  return T.mAuto;
+}
 
 function applyStrings() {
-  $("nav-stats").textContent = T.tabStats;
-  $("nav-live").textContent = T.tabLive;
-  $("nav-me").textContent = T.tabMe;
+  T = I18N[langMode === "system" ? detectSysLang() : langMode] || I18N.en;
+  $("nav-stats-lbl").textContent = T.tabStats;
+  $("nav-live-lbl").textContent = T.tabLive;
+  $("nav-me-lbl").textContent = T.tabMe;
   $("t-header-sub").textContent = T.sub;
   $("t-rate-sub").textContent = T.rateSub;
-  $("seg-rate").textContent = T.segEmpty;
-  $("vad-state").textContent = T.vadIdle;
-  $("tx-text").textContent = T.txHint;
+  if (!running) {
+    $("seg-rate").textContent = T.segEmpty;
+    $("vad-state").textContent = T.vadIdle;
+    $("tx-text").textContent = T.txHint;
+  }
   $("t-stats-title").textContent = T.statsTitle;
   $("btn-clear-stats").textContent = T.clear;
   $("t-s-sessions").textContent = T.sSessions;
@@ -394,22 +597,93 @@ function applyStrings() {
   $("t-s-peak").textContent = T.sPeak;
   $("t-s-zone").textContent = T.sZone;
   $("t-s-recent").textContent = T.sRecent;
-  $("t-upd-title").textContent = T.updTitle;
+
+  // Me top-level
+  $("t-me-title").textContent = T.tabMe;
+  $("t-sec-more").textContent = T.secMore;
+  $("t-sec-settings").textContent = T.secSettings;
+  $("t-row-upd").textContent = T.updTitle;
+  $("sub-upd").textContent = `v${appVersion}`;
+  $("t-row-guide").textContent = T.guideTitle;
+  $("sub-guide").textContent = T.guideSub;
+  $("t-row-model").textContent = T.modelTitle;
+  $("sub-model").textContent = modelReady ? T.modelReady(modelSizeMb) : T.modelMissing;
+  $("t-row-thresholds").textContent = T.thresholdsTitle;
+  $("t-row-alerts").textContent = T.alertsTitle;
+  $("t-row-lang").textContent = T.langTitle;
+  $("sub-lang").textContent = langLabel(langMode);
+  $("t-row-net").textContent = T.netTitle;
+  $("sub-net").textContent = mirrorLabel(settings.mirror_mode);
+  $("t-row-about").textContent = T.aboutTitle;
+  $("sub-about").textContent = T.aboutSub;
+
+  // Sub-pages
+  $("t-sub-upd-title").textContent = T.updTitle;
+  $("me-version").textContent = `PaceLine v${appVersion}`;
   $("btn-check-upd").textContent = T.updCheck;
   $("btn-open-rel").textContent = T.updOpen;
-  $("t-guide-title").textContent = T.guideTitle;
-  $("t-guide-open").textContent = T.guideOpen;
-  $("t-guide-modal-title").textContent = T.guideTitle;
+  $("t-sub-guide-title").textContent = T.guideTitle;
   $("t-guide-body").textContent = T.guideBody;
-  $("t-model-title").textContent = T.modelTitle;
+  $("t-sub-model-title").textContent = T.modelTitle;
+  $("me-model-status").textContent = modelReady ? T.modelReady(modelSizeMb) : T.modelMissing;
   $("btn-redownload").textContent = T.modelRedl;
-  $("t-cfg-title").textContent = T.cfgTitle;
+  $("t-sub-thresholds-title").textContent = T.thresholdsTitle;
   $("t-slow-toggle").textContent = T.slowToggle;
+  $("t-sub-alerts-title").textContent = T.alertsTitle;
   $("t-opt-sound").textContent = T.optSound;
-  $("t-mirror-lbl").textContent = T.mirrorLbl;
-  $("m-auto").textContent = T.mAuto;
-  $("m-direct").textContent = T.mDirect;
-  $("m-mirror").textContent = T.mMirror;
+  $("t-opt-sound-sub").textContent = T.optSoundSub;
+  $("t-sub-lang-title").textContent = T.langTitle;
+  $("t-sub-net-title").textContent = T.netTitle;
+  $("t-sub-about-title").textContent = T.aboutTitle;
+
+  renderLangOptions();
+  renderMirrorOptions();
+  syncSettingsUi();
+}
+
+function renderLangOptions() {
+  const box = $("lang-options");
+  const opts = [
+    ["system", T.langDefault],
+    ["en", "English"],
+    ["zh", "简体中文"],
+    ["zh-Hant", "繁體中文"],
+    ["ja", "日本語"],
+  ];
+  box.innerHTML = "";
+  opts.forEach(([val, label]) => {
+    const row = document.createElement("div");
+    row.className = "m3-radio-row" + (langMode === val ? " selected" : "");
+    row.innerHTML = `<div class="m3-radio-dot"></div><div class="m3-row-body"><div class="m3-row-title">${label}</div></div>`;
+    row.addEventListener("click", () => {
+      langMode = val;
+      localStorage.setItem("paceline_lang", val);
+      applyStrings();
+      refreshModelStatus();
+    });
+    box.appendChild(row);
+  });
+}
+
+function renderMirrorOptions() {
+  const box = $("mirror-options");
+  const opts = [
+    ["auto", T.mAuto, T.mAutoSub],
+    ["direct", T.mDirect, T.mDirectSub],
+    ["mirror", T.mMirror, T.mMirrorSub],
+  ];
+  box.innerHTML = "";
+  opts.forEach(([val, label, sub]) => {
+    const row = document.createElement("div");
+    row.className = "m3-radio-row" + (settings.mirror_mode === val ? " selected" : "");
+    row.innerHTML = `<div class="m3-radio-dot"></div><div class="m3-row-body"><div class="m3-row-title">${label}</div><div class="m3-row-sub">${sub}</div></div>`;
+    row.addEventListener("click", () => {
+      settings.mirror_mode = val;
+      persistSettings();
+      renderMirrorOptions();
+    });
+    box.appendChild(row);
+  });
 }
 
 function updateZoneBar(rate = 0) {
@@ -438,8 +712,10 @@ function syncSettingsUi() {
   $("seek-slow").value = settings.slow_limit;
   $("lbl-slow").textContent = T.slowFmt(settings.slow_limit);
   $("chk-sound").checked = settings.sound_enabled;
+  $("sub-thresholds").textContent = T.thresholdsSub(settings.fast_limit, settings.slow_enabled, settings.slow_limit);
+  $("sub-alerts").textContent = T.alertsSub(settings.sound_enabled);
+  $("sub-net").textContent = mirrorLabel(settings.mirror_mode);
   document.querySelectorAll("[data-preset]").forEach((b) => b.classList.toggle("active", Number(b.dataset.preset) === settings.fast_limit));
-  document.querySelectorAll("[data-mirror]").forEach((b) => b.classList.toggle("active", b.dataset.mirror === settings.mirror_mode));
   updateZoneBar(Number($("rate").textContent) || 0);
 }
 
@@ -451,22 +727,18 @@ async function persistSettings() {
 async function refreshModelStatus() {
   const st = await invoke("get_model_status");
   modelReady = st.ready;
-  $("me-model-status").textContent = st.ready ? T.modelReady(st.size_mb) : T.modelMissing;
+  modelSizeMb = st.size_mb || 0;
+  $("me-model-status").textContent = st.ready ? T.modelReady(modelSizeMb) : T.modelMissing;
+  $("sub-model").textContent = st.ready ? T.modelReady(modelSizeMb) : T.modelMissing;
   if (!running) {
     const b = $("badge");
     const btn = $("btn-toggle");
     if (st.ready) {
-      b.textContent = T.ready;
-      b.className = "badge ready";
-      btn.textContent = T.btnStart;
-      btn.className = "btn-primary";
-      btn.disabled = false;
+      b.textContent = T.ready; b.className = "badge ready";
+      btn.textContent = T.btnStart; btn.className = "btn-primary"; btn.disabled = false;
     } else {
-      b.textContent = T.needModel;
-      b.className = "badge need-model";
-      btn.textContent = T.btnDlModel;
-      btn.className = "btn-primary";
-      btn.disabled = false;
+      b.textContent = T.needModel; b.className = "badge need-model";
+      btn.textContent = T.btnDlModel; btn.className = "btn-primary"; btn.disabled = false;
     }
   }
 }
@@ -508,14 +780,26 @@ async function refreshStats() {
 }
 
 function switchTab(name) {
+  activeSub = null;
+  document.querySelectorAll(".subpage").forEach((el) => el.classList.remove("active"));
   document.querySelectorAll(".tab").forEach((el) => el.classList.toggle("active", el.id === `tab-${name}`));
   document.querySelectorAll(".nav-btn").forEach((el) => el.classList.toggle("active", el.dataset.tab === name));
+  $("nav-bar").classList.remove("hidden");
+  $("scroll-root").scrollTop = 0;
   if (name === "stats") refreshStats();
 }
 
+function openSubpage(subId) {
+  activeSub = subId;
+  document.querySelectorAll(".tab").forEach((el) => el.classList.remove("active"));
+  document.querySelectorAll(".subpage").forEach((el) => el.classList.toggle("active", el.id === `sub-${subId}`));
+  $("nav-bar").classList.add("hidden");
+  $("scroll-root").scrollTop = 0;
+}
+
 document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
-$("btn-guide").addEventListener("click", () => $("guide-modal").classList.add("open"));
-$("btn-close-guide").addEventListener("click", () => $("guide-modal").classList.remove("open"));
+document.querySelectorAll(".m3-row[data-sub]").forEach((r) => r.addEventListener("click", () => openSubpage(r.dataset.sub)));
+document.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", () => switchTab("me")));
 $("lnk-repo").addEventListener("click", () => invoke("open_external_url", { url: "https://github.com/ssesweb/paceline" }));
 $("btn-open-rel").addEventListener("click", () => lastReleaseUrl && invoke("open_external_url", { url: lastReleaseUrl }));
 $("btn-clear-stats").addEventListener("click", async () => { await invoke("clear_sessions"); refreshStats(); });
@@ -529,13 +813,12 @@ $("chk-slow").addEventListener("change", (e) => {
 });
 $("chk-sound").addEventListener("change", (e) => { settings.sound_enabled = e.target.checked; persistSettings(); });
 document.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => { settings.fast_limit = Number(b.dataset.preset); persistSettings(); }));
-document.querySelectorAll("[data-mirror]").forEach((b) => b.addEventListener("click", () => { settings.mirror_mode = b.dataset.mirror; persistSettings(); }));
 
 $("btn-check-upd").addEventListener("click", async () => {
   const btn = $("btn-check-upd");
   btn.disabled = true; btn.textContent = T.updChecking;
   $("btn-open-rel").style.display = "none"; $("upd-notes").style.display = "none";
-  $("upd-status").style.display = "block"; $("upd-status").style.color = "var(--muted)"; $("upd-status").textContent = T.updChecking;
+  $("upd-status").style.color = "var(--muted)"; $("upd-status").textContent = T.updChecking;
   try {
     const res = await invoke("check_for_updates");
     lastReleaseUrl = res.release_url;
@@ -635,11 +918,9 @@ listen("pace-error", (ev) => {
 });
 
 (async function init() {
-  applyStrings();
-  const ver = await invoke("get_app_version");
-  $("me-version").textContent = `v${ver}`;
+  appVersion = await invoke("get_app_version");
   settings = await invoke("get_settings");
-  syncSettingsUi();
+  applyStrings();
   await refreshModelStatus();
   await refreshStats();
 })();
